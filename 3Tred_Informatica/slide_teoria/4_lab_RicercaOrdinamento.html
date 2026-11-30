@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ricerca e ordinamento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: laboratorio di classe, tecnico ma semplice; si impara premendo "Passo"
+   IDEA: il tabellone che si riordina: barre che si confrontano, si scambiano e si fermano al loro posto
+   PICTURE: il simulatore stesso: codice C che si illumina accanto alle barre, ai puntatori i, j, sx, dx e ai contatori
+   COLOUR and TYPE: bianco, nero, rosso segnale #e4002b, un grigio; Archivo largo per i titoli, JetBrains Mono per il codice
+   LAYOUT: schede in alto, laboratorio a due colonne (codice | visualizzazione), spiegazione del passo sotto */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--mut:light-dark(#666,#9c9c9c);--line:light-dark(#dcdcdc,#2e2e2e);--soft:light-dark(#f4f4f4,#191919);--g2:light-dark(#c4c4c4,#4c4c4c);--red:#e4002b;--redsoft:light-dark(#fde7eb,#3b0c16);--codebg:light-dark(#fafafa,#141414)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+code{font-size:.9em;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+h1,h2,h3{font-stretch:112%;font-variation-settings:"wdth" 112;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+h2{font-size:clamp(26px,3.2vw,36px);font-weight:800;margin-bottom:10px}
+h3{font-size:19px;font-weight:700;margin:0 0 8px}
+p{max-width:70ch;margin:0 0 12px}
+header{padding:28px max(5vw,16px) 18px;border-top:10px solid var(--ink)}
+header .sub{color:var(--mut);margin-top:8px}
+@media(min-width:601px){header h1,header .sub{padding-right:170px}}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);border-block:2px solid var(--ink);background:var(--bg);z-index:5}
+@media(min-width:900px){.tabs{position:sticky;top:0}}
+.tabs button{flex:none;font:600 15px Archivo,sans-serif;padding:10px 14px;min-height:44px;border:0;background:none;color:var(--ink);border-radius:6px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tabs button:hover{background:var(--soft)}.tabs button[aria-selected=true]:hover{background:var(--ink)}
+.panel{padding:clamp(22px,3.5vw,48px) max(5vw,16px);max-width:1340px}
+.lead{font-size:17px;margin-bottom:18px}
+.note{border-left:4px solid var(--red);padding:8px 14px;background:var(--soft);margin:14px 0;max-width:80ch}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.b{min-height:44px;padding:8px 14px;border:2px solid var(--ink);background:var(--bg);border-radius:6px;font-weight:600;cursor:pointer}
+.b:hover{background:var(--soft)}.b.pri{background:var(--ink);color:var(--bg)}.b.red{background:var(--red);border-color:var(--red);color:#fff}
+.b:disabled{opacity:.4;cursor:default}
+select,input[type=number],input[type=text]{min-height:44px;font-size:16px;padding:6px 10px;border:2px solid var(--line);border-radius:6px;background:var(--bg)}
+input[type=number]{width:80px}
+label.f{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+/* laboratorio */
+.lab{border:2px solid var(--ink);border-radius:10px;overflow:hidden;margin:16px 0 26px}
+.pl-bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:2px solid var(--ink);background:var(--soft)}
+.pl-opts,.pl-btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.spd{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
+.spd input{width:90px;accent-color:var(--red)}
+.pl-grid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr)}
+@media(max-width:860px){.pl-grid{grid-template-columns:minmax(0,1fr)}}
+.pl-code{border-right:2px solid var(--line);background:var(--codebg);padding:12px 0}
+@media(max-width:860px){.pl-code{border-right:0;border-bottom:2px solid var(--line)}}
+.ttl{font-size:13px;font-weight:700;color:var(--mut);padding:0 14px 6px}
+.pl-code pre{margin:0;font-size:13.5px;line-height:1.6;overflow-x:auto}
+.ln{display:block;padding:0 14px 0 0;white-space:pre;border-left:5px solid transparent;transition:background .2s}
+.ln i{display:inline-block;width:34px;text-align:right;padding-right:12px;color:var(--mut);font-style:normal;user-select:none}
+.ln.on{background:var(--redsoft);border-left-color:var(--red)}
+.ln.on i{color:var(--red);font-weight:600}
+.k{color:light-dark(#0b50a0,#7fb4ff);font-weight:600}.n{color:var(--red)}.c{color:var(--mut);font-style:italic}.s{color:light-dark(#7a3e00,#f0b070)}
+.pl-viz{padding:14px;display:flex;flex-direction:column;gap:14px;min-height:300px}
+.pl-msg{display:flex;gap:14px;align-items:flex-start;padding:14px;border-top:2px solid var(--ink);min-height:74px}
+.pl-k{flex:none;font-weight:800;font-stretch:112%;background:var(--ink);color:var(--bg);padding:4px 10px;border-radius:4px;font-size:14px;white-space:nowrap}
+.pl-msg p{margin:0;font-size:16.5px;max-width:none}
+.pl-scrub{display:block;width:100%;margin:0;accent-color:var(--red);height:22px}
+.vz2{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;align-items:start}
+/* stack */
+.stk-h,.con-h,.box-h{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--mut);margin-bottom:6px}
+.stk{display:flex;flex-direction:column;gap:5px;max-height:360px;overflow-y:auto;padding:4px}
+.fr{border:2px solid var(--ink);border-radius:6px;padding:6px 10px;background:var(--bg);font-size:14px;position:relative}
+.fr b{font-family:"JetBrains Mono",monospace;font-size:14px}
+.fr .vars{display:inline-flex;gap:6px;margin-left:8px;flex-wrap:wrap}
+.fr .vars span{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:var(--soft);padding:0 6px;border-radius:3px}
+.fr em{display:block;font-style:normal;color:var(--mut);font-size:13px}
+.fr strong{display:block;color:var(--red);font-size:14px}
+.fr.main{border-style:dashed;border-color:var(--g2);color:var(--mut)}
+.fr.top{border-color:var(--red);box-shadow:4px 4px 0 var(--red)}
+.fr.top::after{content:"cima";position:absolute;right:8px;top:6px;font-size:11px;font-weight:700;color:var(--red)}
+.fr.ret{background:var(--redsoft)}
+.fr.new{animation:drop .35s ease-out}
+@keyframes drop{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.fr.new{animation:none}*{transition:none!important}}
+.con pre{margin:0;background:#111;color:#eee;border-radius:6px;padding:10px 12px;min-height:90px;max-height:220px;overflow:auto;font-size:13.5px;white-space:pre-wrap}
+.con .cur{color:var(--red)}
+.big{font-family:"JetBrains Mono",monospace;font-size:clamp(15px,2vw,19px);background:var(--soft);border-radius:6px;padding:10px 12px;overflow-x:auto;white-space:nowrap}
+.badge{display:inline-block;font-size:12px;font-weight:800;padding:2px 8px;border-radius:3px;background:var(--ink);color:var(--bg);margin-right:6px}
+.badge.r{background:var(--red);color:#fff}
+/* array */
+.arr{display:flex;gap:6px;flex-wrap:wrap}
+.cell{width:54px;text-align:center}
+.cell .v{height:50px;display:grid;place-items:center;border:2px solid var(--ink);border-radius:6px;font:600 18px "JetBrains Mono",monospace;background:var(--bg)}
+.cell .i{font-size:12px;color:var(--mut)}
+.cell .p{font-size:12px;font-weight:800;color:var(--red);min-height:18px;line-height:1.2}
+.cell.off .v{border-color:var(--g2);color:var(--g2);border-style:dashed}
+.cell.cur .v{background:var(--red);border-color:var(--red);color:#fff}
+.cell.ok .v{background:var(--ink);color:var(--bg)}
+.stairs{display:flex;align-items:flex-end;gap:4px;height:150px}
+.stairs div{flex:1;max-width:46px;background:var(--g2);border-radius:4px 4px 0 0;display:grid;place-items:end center;font:600 13px "JetBrains Mono",monospace;padding-bottom:3px;color:var(--ink)}
+.stairs div.on{background:var(--red);color:#fff}.stairs div.ok{background:var(--ink);color:var(--bg)}
+/* fila */
+.fila{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;padding-top:6px}
+.scr{flex:none;width:14px;height:120px;background:var(--ink);border-radius:3px;margin-right:10px;position:relative}
+.scr span{position:absolute;left:20px;top:0;font-size:11px;font-weight:700;color:var(--mut);writing-mode:vertical-rl;transform:rotate(180deg)}
+.pers{flex:1 0 74px;max-width:110px;text-align:center;font-size:12px}
+.bub{min-height:58px;display:flex;align-items:flex-end;justify-content:center}
+.bub span{background:var(--bg);border:2px solid var(--ink);border-radius:10px;padding:3px 6px;font-size:12px;line-height:1.25;position:relative}
+.bub span::after{content:"";position:absolute;left:50%;bottom:-8px;border:6px solid transparent;border-top-color:var(--ink);transform:translateX(-50%)}
+.pers svg{width:46px;height:70px;display:block;margin:4px auto 0}
+.pers.act svg{color:var(--red)}.pers svg{color:var(--g2)}.pers.me svg{color:var(--ink)}.pers.act.me svg{color:var(--red)}
+/* matrioske */
+.dolls{display:flex;align-items:flex-end;gap:2px;min-height:210px;overflow-x:auto;padding:10px 0}
+.doll{flex:none;transition:transform .4s}
+.doll .top{transition:transform .45s;transform-origin:50% 60%}
+.doll.open .top{transform:translate(-14px,-40px) rotate(-18deg)}
+.doll.full{filter:drop-shadow(0 0 6px var(--red))}
+/* mcd */
+.tile{width:100%;max-height:300px;display:block}
+/* fib */
+.tree{width:100%;height:auto;display:block}
+.cnt{display:flex;flex-wrap:wrap;gap:6px}
+.cnt span{font:13px "JetBrains Mono",monospace;padding:3px 8px;border-radius:4px;background:var(--soft)}
+.cnt span.dup{background:var(--redsoft);color:var(--red);font-weight:600}
+/* hanoi */
+.tw{width:100%;height:auto;display:block;max-height:280px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;align-items:start}
+.card{border:2px solid var(--line);border-radius:10px;padding:16px}
+.msgline{min-height:28px;font-weight:600}
+.msgline.err{color:var(--red)}
+/* errori */
+.mem{height:330px;border:3px solid var(--ink);border-radius:8px;display:flex;flex-direction:column-reverse;gap:2px;padding:4px;overflow:hidden;position:relative;background:var(--bg)}
+.mem div{flex:none;height:12px;background:var(--ink);color:var(--bg);font:10px/12px "JetBrains Mono",monospace;padding-left:6px;border-radius:2px}
+.mem.boom{border-color:var(--red);animation:shake .4s 2}
+.mem.boom div{background:var(--red)}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;font-family:"JetBrains Mono",monospace;white-space:nowrap}
+th{text-align:right;font-family:Archivo,sans-serif;border-bottom:2px solid var(--ink)}
+tr.bad td{color:var(--red);font-weight:600}
+.scroll{overflow-x:auto}
+/* quiz */
+.q{border:2px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.q pre{background:var(--codebg);padding:10px;border-radius:6px;font-size:13.5px;overflow-x:auto;margin:8px 0}
+.q .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.q .opts button{min-height:44px;padding:8px 14px;border:2px solid var(--ink);background:var(--bg);border-radius:6px;cursor:pointer;font-family:"JetBrains Mono",monospace;font-size:14px}
+.q .opts button.ok{background:var(--ink);color:var(--bg)}.q .opts button.no{background:var(--red);border-color:var(--red);color:#fff}
+.q .fb{margin-top:10px;display:none}.q.done .fb{display:block}
+.score{font-size:22px;font-weight:800;font-stretch:112%}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:16px 0}
+.rules div{border-top:6px solid var(--ink);padding-top:10px}
+.rules div.r{border-top-color:var(--red)}
+header{position:relative}
+.themebtn{position:absolute;top:22px;right:max(5vw,16px);display:inline-flex;align-items:center;gap:6px}
+.themebtn span:first-child{font-size:18px;line-height:1}
+@media(max-width:600px){.themebtn{position:static;margin-top:14px}}
+footer{padding:20px max(5vw,16px) 40px;color:var(--mut);font-size:14px;border-top:2px solid var(--ink)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:210px;padding-top:24px}
+.bc{flex:1;max-width:64px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;position:relative}
+.bar{background:var(--g2);border-radius:5px 5px 0 0;position:relative;transition:height .25s;min-height:6px}
+.bar span{position:absolute;left:0;right:0;top:-21px;font:600 14px "JetBrains Mono",monospace}
+.bc .i{font-size:12px;color:var(--mut);height:18px}
+.bc .p{font-size:12px;font-weight:800;color:var(--red);height:32px;line-height:1.2}
+.bc.done .bar{background:var(--ink)}
+.bc.cmp .bar{background:var(--red);opacity:.55}
+.bc.swap .bar{background:var(--red)}
+.bc.min .bar{outline:3px dashed var(--red);outline-offset:2px}
+.bc.hole .bar{background:none;border:2px dashed var(--red);border-bottom:0}
+.bc.hole .bar span{color:var(--mut)}
+.bc.key .bar{background:var(--red)}
+.fl{position:absolute;left:50%;transform:translateX(-50%);top:-4px;background:var(--red);color:#fff;font:700 13px "JetBrains Mono",monospace;padding:2px 7px;border-radius:4px;white-space:nowrap;z-index:2}
+.cnt3{display:flex;gap:10px;flex-wrap:wrap}
+.cnt3 div{border:2px solid var(--line);border-radius:8px;padding:6px 12px;font-size:14px}
+.cnt3 b{font:800 22px "JetBrains Mono",monospace;margin-right:6px}
+.cnt3 .flag{border-color:var(--red)}
+.steps td,.steps th{font-size:13px}
+.track{position:relative;height:34px;background:var(--soft);border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+.track .fill{position:absolute;inset:0 auto 0 0;background:var(--g2)}
+.track .win{position:absolute;top:0;bottom:0;background:var(--redsoft);border-left:2px solid var(--red);border-right:2px solid var(--red)}
+.track .tg{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--ink)}
+.race-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin:10px 0}
+.race-row .num{font:800 26px "JetBrains Mono",monospace;min-width:90px;text-align:right}
+.cx{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.cx .bar2{height:24px;background:var(--soft);border-radius:4px;overflow:hidden}
+.cx .bar2 div{height:100%;background:var(--ink)}
+.cx .bar2 div.hot{background:var(--red)}
+.cx .t{font-family:"JetBrains Mono",monospace;font-size:13px;text-align:right;white-space:nowrap}
+.gstrip{position:relative;height:40px;background:var(--soft);border:2px solid var(--ink);border-radius:6px;margin:12px 0 4px}
+.gstrip .win{position:absolute;top:0;bottom:0;background:var(--red);opacity:.85;transition:all .4s}
+.gnum{font:800 clamp(40px,7vw,64px)/1 "JetBrains Mono",monospace;color:var(--red)}
+.mtree{position:relative}
+.mrow{position:relative;height:48px;margin-bottom:6px}
+.mnode{position:absolute;top:0;height:42px;display:flex;gap:2px;padding:3px;border:2px solid var(--line);border-radius:6px;background:var(--bg);transition:all .2s}
+.mnode span{flex:1;display:grid;place-items:center;font:600 13px "JetBrains Mono",monospace;background:var(--soft);border-radius:3px}
+.mnode.idle{opacity:.35;border-style:dashed}
+.mnode.act{border-color:var(--red);box-shadow:3px 3px 0 var(--red)}
+.mnode.wait{border-color:var(--ink)}
+.mnode.done span{background:var(--ink);color:var(--bg)}
+.cell.L .v{background:light-dark(#e9e9e9,#262626)}.cell.R .v{background:var(--redsoft)}
+.cell.tmpE .v{color:var(--g2);border-style:dashed}
+.race{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.race .rc{border:2px solid var(--line);border-radius:10px;padding:12px}
+.race .rc.win1{border-color:var(--red)}
+.race .rh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.race .rh b{font-size:17px;font-stretch:112%}
+.race .place{font:800 15px Archivo,sans-serif;color:var(--red)}
+.mini{display:flex;align-items:flex-end;gap:1px;height:120px;margin:10px 0}
+.mini div{flex:1;background:var(--g2);border-radius:1px 1px 0 0}
+.mini div.h{background:var(--red)}.mini.fin div{background:var(--ink)}
+.race .st{display:flex;gap:16px;font-size:13px;color:var(--mut)}
+.race .st b{font:800 18px "JetBrains Mono",monospace;color:var(--ink);display:block}
+</style>
+</head>
+<body>
+<header>
+  <h1>Algoritmi di ricerca e ordinamento</h1>
+  <div class="sub">Laboratorio interattivo in linguaggio C — ricerca sequenziale e binaria · Selection, Bubble, Insertion e Merge Sort. Premi <b>Passo ▶</b> (o la freccia destra) e segui il codice.</div>
+  <button class="b themebtn" id="themeBtn" type="button" aria-label="Cambia tema chiaro/scuro"><span id="themeIco" aria-hidden="true">☾</span> <span id="themeTxt">Tema scuro</span></button>
+</header>
+<nav class="tabs" aria-label="Argomenti">
+  <button data-t="intro">Perché conta</button>
+  <button data-t="sequenziale">Ricerca sequenziale</button>
+  <button data-t="binaria">Ricerca binaria</button>
+  <button data-t="selection">Selection Sort</button>
+  <button data-t="bubble">Bubble Sort</button>
+  <button data-t="insertion">Insertion Sort</button>
+  <button data-t="merge">Merge Sort</button>
+  <button data-t="gara">La gara</button>
+  <button data-t="quiz">Riepilogo e quiz</button>
+</nav>
+<main>
+<section class="panel" id="intro">
+  <h2>Ricerca e ordinamento: li usi tutti i giorni</h2>
+  <p class="lead">Cerchi un account su Instagram, un brano su Spotify, una chat su WhatsApp: è <b>ricerca</b>. La classifica di Brawl Stars, "ordina per prezzo crescente" su Vinted: è <b>ordinamento</b>. Sono collegati: se l'array è <b>ordinato</b> possiamo cercare molto più velocemente.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Indovino il tuo numero</h3>
+      <p>Pensa a un numero tra <b>1 e 1000</b> (non dirmelo!). Lo trovo in al massimo <b>10 tentativi</b>, usando l'idea della ricerca binaria: ad ogni risposta scarto metà dei numeri.</p>
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div class="gnum" id="gGuess">500</div><div id="gInfo" style="font-size:15px"></div></div>
+      <div class="gstrip"><div class="win" id="gWin"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut)"><span>1</span><span>1000</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="b" id="gLow">Il mio è più piccolo</button><button class="b" id="gHigh">Il mio è più grande</button><button class="b red" id="gOk">Indovinato!</button><button class="b" id="gNew">Ricomincia</button>
+      </div>
+      <p class="msgline" id="gMsg" style="margin-top:10px"></p>
+    </div>
+    <div class="card">
+      <h3>Come confrontiamo gli algoritmi?</h3>
+      <p>Contiamo <b>quante operazioni</b> servono quando l'array ha <code>n</code> elementi, nel <b>caso peggiore</b>. Sposta il cursore e immagina che ogni operazione duri 1 microsecondo.</p>
+      <label class="f" style="width:100%">n = <span id="cxN" class="mono" style="min-width:110px">1 000</span><input type="range" id="cxR" min="1" max="6" value="3" style="flex:1;accent-color:var(--red)"></label>
+      <div id="cxBox" style="margin-top:12px"></div>
+      <p style="font-size:13px;color:var(--mut);margin-top:8px">Barre in scala logaritmica: ogni tacca in più vale ×10.</p>
+    </div>
+  </div>
+  <div class="note"><b>Ripasso:</b> un array viene passato a una funzione <b>come puntatore al primo elemento</b>, quindi la funzione può modificarlo, ma non ne conosce la lunghezza: dobbiamo passare anche <code>n</code>. Per scambiare due elementi serve <code>scambia(int *a, int *b)</code> con i puntatori, altrimenti si scambierebbero solo delle copie.</div>
+<pre class="big" style="white-space:pre;font-size:14px" id="swapCode"></pre>
+</section>
+
+<section class="panel" id="sequenziale" hidden>
+  <h2>Ricerca sequenziale (lineare)</h2>
+  <p class="lead">Guardo gli elementi <b>uno alla volta</b>, dal primo all'ultimo, finché trovo quello che cerco. Funziona anche su array <b>non ordinati</b>, ma nel caso peggiore servono <code>n</code> confronti: complessità <b>O(n)</b>. Si restituisce <code>-1</code> se il valore non c'è, perché non è mai un indice valido.</p>
+  <div id="pSeq"></div>
+</section>
+
+<section class="panel" id="binaria" hidden>
+  <h2>Ricerca binaria (dicotomica)</h2>
+  <p class="lead">Come cercare una parola nel <b>dizionario</b>: apro a metà e scarto la metà che non può contenerla. <b>Condizione fondamentale: l'array deve essere ordinato.</b> Ad ogni passo gli elementi rimasti si dimezzano: 1000 → 500 → 250 → … → 1, al massimo circa 10 confronti. Complessità <b>O(log n)</b>.</p>
+  <div id="pBin"></div>
+  <div class="card">
+    <h3>Gara: sequenziale contro binaria su 1000 elementi ordinati</h3>
+    <p>Entrambe cercano lo stesso valore a caso, facendo <b>un confronto per volta</b>. La sequenziale avanza da sinistra; la binaria restringe la finestra rossa.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="b red" id="rGo">Nuova gara</button><button class="b" id="rSkip">Salta alla fine</button><span id="rTarget" class="msgline" style="align-self:center"></span></div>
+    <div class="race-row"><div><div class="box-h"><span>Sequenziale</span></div><div class="track" id="rSeqT"><div class="fill"></div><div class="tg"></div></div></div><div class="num" id="rSeqN">0</div></div>
+    <div class="race-row"><div><div class="box-h"><span>Binaria</span></div><div class="track" id="rBinT"><div class="win"></div><div class="tg"></div></div></div><div class="num" id="rBinN">0</div></div>
+    <p class="msgline" id="rMsg"></p>
+  </div>
+</section>
+
+<section class="panel" id="selection" hidden>
+  <h2>Selection Sort</h2>
+  <p class="lead">A ogni passata <b>seleziono il minimo</b> della parte non ordinata e lo <b>scambio</b> con il primo elemento di quella parte, come quando ordini le carte sul tavolo. <b>[ parte ordinata | parte da ordinare ]</b>: la parte ordinata (barre nere) cresce di 1 elemento a ogni passata.</p>
+  <div id="pSel"></div>
+  <div class="note">Il ciclo interno <code>j</code> è una <b>ricerca sequenziale</b> del minimo. Confronti: (n−1) + (n−2) + … + 1 = <b>n(n−1)/2</b>, sempre, anche se l'array è già ordinato: <b>O(n²)</b>. In compenso gli scambi sono al massimo <b>n − 1</b>.</div>
+</section>
+
+<section class="panel" id="bubble" hidden>
+  <h2>Bubble Sort</h2>
+  <p class="lead">Scorro l'array e confronto <b>ogni coppia di elementi vicini</b>: se sono in ordine sbagliato li scambio. Dopo la prima passata il più grande è "salito" in fondo, come una <b>bolla</b>. <b>[ parte da ordinare | parte ordinata ]</b>. Ottimizzazione: se in una passata non faccio nessuno scambio, l'array è già ordinato e mi fermo.</p>
+  <div id="pBub"></div>
+  <div class="note">Caso migliore (già ordinato): una sola passata, <b>O(n)</b>. Caso peggiore (ordinato al contrario): <b>O(n²)</b>. Funziona anche sui caratteri di una stringa, confrontando i codici ASCII: prova la versione "banana".</div>
+</section>
+
+<section class="panel" id="insertion" hidden>
+  <h2>Insertion Sort</h2>
+  <p class="lead">Come si ordinano le <b>carte in mano</b> a briscola: prendo una carta alla volta e la <b>inserisco al posto giusto</b> tra quelle già ordinate, spostando a destra quelle più grandi. La <b>chiave</b> (in rosso sopra le barre) viene messa da parte e il "buco" tratteggiato si sposta a sinistra.</p>
+  <div id="pIns"></div>
+  <div class="note">Non usa scambi ma <b>spostamenti</b>, più efficienti. È il migliore dei tre algoritmi "semplici": velocissimo su array <b>quasi ordinati</b> (O(n) se già ordinato) e ottimo quando gli elementi arrivano uno alla volta.</div>
+</section>
+
+<section class="panel" id="merge" hidden>
+  <h2>Merge Sort: divide et impera</h2>
+  <p class="lead"><b>1) Dividi</b> l'array in due metà, <b>2) ordina</b> ciascuna metà con una chiamata ricorsiva, <b>3) fondi</b> le due metà ordinate. Caso base: un array di 1 elemento è già ordinato. L'albero in alto mostra le chiamate: nero = metà già ordinata.</p>
+  <div id="pMer"></div>
+  <div class="note">L'array viene diviso circa <b>log₂ n</b> volte e a ogni livello la fusione tocca tutti gli <b>n</b> elementi: <b>O(n log n)</b> in tutti i casi. Difetto: serve un <b>array di appoggio</b> <code>tmp</code> grande quanto quello da ordinare. La ricorsione si "ricorda" dove era rimasta grazie allo stack.</div>
+</section>
+
+<section class="panel" id="gara" hidden>
+  <h2>La gara degli algoritmi di ordinamento</h2>
+  <p class="lead">Stesso array per tutti e quattro, <b>un'operazione alla volta</b>. Prova i diversi tipi di array: su un array già ordinato o quasi ordinato le classifiche cambiano parecchio!</p>
+  <div class="card" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+    <label class="f">Elementi <select id="gaN"><option>15</option><option selected>30</option><option>50</option></select></label>
+    <label class="f">Array <select id="gaT"><option value="rnd">casuale</option><option value="quasi">quasi ordinato</option><option value="rev">ordinato al contrario</option><option value="ord">già ordinato</option></select></label>
+    <label class="spd">Velocità <input type="range" id="gaS" min="1" max="5" value="3"></label>
+    <button class="b red" id="gaGo">Via!</button><button class="b" id="gaNew">Nuovo array</button>
+  </div>
+  <div class="race" id="gaBox"></div>
+  <p class="msgline" id="gaMsg" style="margin-top:12px"></p>
+</section>
+
+<section class="panel" id="quiz" hidden>
+  <h2>Riepilogo</h2>
+  <div class="scroll"><table style="max-width:900px">
+    <tr><th style="text-align:left">Algoritmo</th><th>Migliore</th><th>Medio</th><th>Peggiore</th><th>Memoria extra</th><th>Ricorsivo</th></tr>
+    <tr><td style="text-align:left">Selection Sort</td><td>O(n²)</td><td>O(n²)</td><td>O(n²)</td><td>no</td><td>no</td></tr>
+    <tr><td style="text-align:left">Bubble Sort</td><td>O(n)</td><td>O(n²)</td><td>O(n²)</td><td>no</td><td>no</td></tr>
+    <tr><td style="text-align:left">Insertion Sort</td><td>O(n)</td><td>O(n²)</td><td>O(n²)</td><td>no</td><td>no</td></tr>
+    <tr><td style="text-align:left">Merge Sort</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td><td><b>sì</b></td><td><b>sì</b></td></tr>
+    <tr><td style="text-align:left">Ricerca sequenziale</td><td>O(1)</td><td>O(n)</td><td>O(n)</td><td>no</td><td>no</td></tr>
+    <tr><td style="text-align:left">Ricerca binaria</td><td>O(1)</td><td>O(log n)</td><td>O(log n)</td><td>no</td><td>può esserlo</td></tr>
+  </table></div>
+  <div class="rules">
+    <div class="r"><b>Array piccoli o quasi ordinati</b> → Insertion Sort, semplice e veloce.</div>
+    <div><b>Array grandi</b> → Merge Sort, O(n log n). In C esiste anche <code>qsort()</code> in <code>&lt;stdlib.h&gt;</code>.</div>
+    <div><b>Scambi costosi</b> → Selection Sort, al massimo n − 1 scambi.</div>
+    <div><b>Molte ricerche</b> sugli stessi dati → ordino una volta + ricerca binaria.</div>
+  </div>
+  <h2 style="margin-top:26px">Mettiti alla prova</h2>
+  <p class="score" id="qScore"></p>
+  <div id="qBox"></div>
+  <button class="b" id="qReset">Ricomincia il quiz</button>
+</section>
+</main>
+<footer>Esempi tratti dalle slide "Algoritmi di ricerca e ordinamento in C". Usa ◀ ▶ della tastiera per avanzare e la barra spaziatrice per Play/Pausa.</footer>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clone=o=>JSON.parse(JSON.stringify(o));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function hl(src){
+  const re=/(\/\/.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(int|void|char|if|else|return|for|while|const|float|long|sizeof)\b|\b(\d+)\b/g;
+  let out='',last=0,m;
+  while((m=re.exec(src))){out+=esc(src.slice(last,m.index));const t=esc(m[0]);
+    out+=m[1]?`<span class="c">${t}</span>`:m[2]?`<span class="s">${t}</span>`:m[3]?`<span class="k">${t}</span>`:`<span class="n">${t}</span>`;last=re.lastIndex}
+  return out+esc(src.slice(last));
+}
+const SPEED=[0,1500,1050,700,420,200];
+
+/* ---------- Player generico ---------- */
+const players=[];
+function Player(host,cfg){
+  host.classList.add('lab');
+  host.innerHTML=`<div class="pl-bar"><div class="pl-opts">${cfg.controls||''}</div><div class="pl-btns">
+    <button class="b" data-a="reset">Ricomincia</button><button class="b" data-a="prev" aria-label="Passo indietro">◀</button>
+    <button class="b pri" data-a="next">Passo ▶</button><button class="b" data-a="play">Play</button>
+    <label class="spd">Velocità <input type="range" min="1" max="5" value="3" data-s></label></div></div>
+    <div class="pl-grid"><div class="pl-code"><div class="ttl">Codice C</div><pre></pre></div><div class="pl-viz"></div></div>
+    <input type="range" class="pl-scrub" min="0" value="0" aria-label="Scorri i passi">
+    <div class="pl-msg"><span class="pl-k"></span><p></p></div>`;
+  const pre=$('.pl-code pre',host),viz=$('.pl-viz',host),msg=$('.pl-msg p',host),kk=$('.pl-k',host),scrub=$('.pl-scrub',host),playB=$('[data-a=play]',host),spd=$('[data-s]',host);
+  let steps=[],k=0,timer=null,tags={};
+  function setCode(src){
+    const lines=src.replace(/^\n+|\s+$/g,'').split('\n');tags={};
+    pre.innerHTML=lines.map((l,i)=>{const m=l.match(/\s*@@(\w+)\s*$/);if(m){tags[m[1]]=i;l=l.slice(0,m.index)}
+      return `<span class="ln"><i>${i+1}</i>${hl(l)||' '}</span>`}).join('');
+  }
+  function show(){
+    const s=steps[k];
+    $$('.ln.on',pre).forEach(e=>e.classList.remove('on'));
+    if(s.line!=null&&tags[s.line]!=null)pre.children[tags[s.line]].classList.add('on');
+    msg.innerHTML=s.msg;kk.textContent=`Passo ${k+1}/${steps.length}`;scrub.value=k;
+    cfg.render(s,viz,steps[k-1]||null,host);
+  }
+  function load(){stop();const c=cfg.get(host);setCode(c.code);steps=c.build();k=0;scrub.max=steps.length-1;show()}
+  function go(d){const n=Math.max(0,Math.min(steps.length-1,k+d));if(n!==k){k=n;show()}else if(d>0)stop()}
+  function stop(){clearTimeout(timer);timer=null;playB.textContent='Play'}
+  function play(){
+    if(timer){stop();return}
+    if(k>=steps.length-1){k=0;show()}
+    playB.textContent='Pausa';
+    const tick=()=>{if(k>=steps.length-1){stop();return}go(1);timer=setTimeout(tick,SPEED[spd.value])};
+    timer=setTimeout(tick,SPEED[spd.value]);
+  }
+  host.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const t=a.dataset.a;
+    if(t==='reset'){stop();k=0;show()}else if(t==='prev'){stop();go(-1)}else if(t==='next'){stop();go(1)}else if(t==='play')play()});
+  $$('.pl-opts select,.pl-opts input',host).forEach(i=>i.addEventListener('change',load));
+  scrub.addEventListener('input',()=>{stop();k=+scrub.value;show()});
+  load();
+  const api={go,play,stop,load,host};players.push(api);return api;
+}
+const parseArr=(t,def,max=10)=>{const a=String(t).split(/[ ,;]+/).map(x=>parseInt(x,10)).filter(x=>!isNaN(x)&&x>=0&&x<1000).slice(0,max);return a.length>1?a:def};
+const fmt=n=>n.toLocaleString('it-IT');
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const randArr=(n,a=5,b=95)=>Array.from({length:n},()=>rnd(a,b));
+
+/* ---------- registratore per array ---------- */
+class SRec{
+  constructor(v,x={}){this.v=v.slice();this.steps=[];this.c=0;this.s=0;this.done=[];this.x=x}
+  snap(line,msg,mk={},pt={}){this.steps.push(clone({v:this.v,c:this.c,s:this.s,done:this.done,line,msg,mk,pt,x:this.x}))}
+}
+function barsHTML(s,lab=v=>v,float=null){
+  const max=Math.max(...s.v,1);
+  return `<div class="bars">`+s.v.map((v,i)=>{
+    const cls=[s.done.includes(i)?'done':'',s.mk[i]||''].join(' ');
+    const ptr=Object.entries(s.pt).filter(([,j])=>j===i).map(([k])=>k).join(' ');
+    return `<div class="bc ${cls}">${float&&float.i===i?`<div class="fl">${float.t}</div>`:''}<div class="bar" style="height:${Math.max(6,v/max*100)}%"><span>${esc(lab(v))}</span></div><div class="i">[${i}]</div><div class="p">${esc(ptr)}</div></div>`}).join('')+'</div>';
+}
+const cntHTML=(s,second='scambi',extra='')=>`<div class="cnt3"><div><b>${s.c}</b>confronti</div><div><b>${s.s}</b>${second}</div>${extra}</div>`;
+function cellsHTML(v,mk={},pt={},lab=x=>x){
+  return `<div class="arr">`+v.map((x,i)=>{const ptr=Object.entries(pt).filter(([,j])=>j===i).map(([k])=>k).join(' ');
+    return `<div class="cell ${mk[i]||''}"><div class="p">${esc(ptr)}</div><div class="v">${esc(lab(x))}</div><div class="i">[${i}]</div></div>`}).join('')+'</div>';
+}
+const SCAMBIA=`
+void scambia(int *a, int *b) {
+    int tmp = *a;
+    *a = *b;
+    *b = tmp;
+}`;
+$('#swapCode').innerHTML=SCAMBIA.trim().split('\n').map(hl).join('\n');
+
+/* ---------- Indovina il numero ---------- */
+{
+  let lo,hi,g,tries,hist;const W=$('#gWin'),M=$('#gMsg');
+  function draw(){
+    $('#gGuess').textContent=g;W.style.left=((lo-1)/1000*100)+'%';W.style.width=((hi-lo+1)/1000*100)+'%';
+    $('#gInfo').innerHTML=`Tentativo <b>${tries}</b><br>numeri ancora possibili: <b>${hi-lo+1}</b> (da ${lo} a ${hi})`;
+  }
+  function reset(){lo=1;hi=1000;tries=1;g=500;hist=[];M.textContent='È il tuo numero? Dimmi se il tuo è più piccolo o più grande.';M.className='msgline';draw();['#gLow','#gHigh','#gOk'].forEach(s=>$(s).disabled=false)}
+  function ans(dir){
+    if(dir<0)hi=g-1;else lo=g+1;
+    if(lo>hi){M.textContent='Impossibile: le tue risposte si contraddicono. Hai barato?';M.className='msgline err';['#gLow','#gHigh','#gOk'].forEach(s=>$(s).disabled=true);return}
+    tries++;g=Math.floor((lo+hi)/2);M.textContent=`Ho scartato metà dei numeri rimasti. Provo con il centro dell'intervallo: ${g}.`;M.className='msgline';draw();
+  }
+  $('#gLow').onclick=()=>ans(-1);$('#gHigh').onclick=()=>ans(1);
+  $('#gOk').onclick=()=>{M.textContent=`Trovato in ${tries} tentativ${tries===1?'o':'i'}! Con la ricerca sequenziale (1, 2, 3, …) potevano servirne fino a 1000.`;M.className='msgline';['#gLow','#gHigh','#gOk'].forEach(s=>$(s).disabled=true)};
+  $('#gNew').onclick=reset;reset();
+}
+
+/* ---------- Complessità ---------- */
+{
+  const fs=[['O(1)',n=>1],['O(log n)',n=>Math.ceil(Math.log2(n))],['O(n)',n=>n],['O(n log n)',n=>Math.round(n*Math.log2(n))],['O(n²)',n=>n*n]];
+  const time=us=>{const s=us/1e6;if(s<1e-3)return fmt(us)+' µs';if(s<1)return fmt(+(s*1000).toFixed(1))+' ms';if(s<120)return fmt(+s.toFixed(1))+' s';if(s<7200)return fmt(Math.round(s/60))+' min';if(s<172800)return fmt(Math.round(s/3600))+' ore';return fmt(Math.round(s/86400))+' giorni'};
+  function draw(){const n=10**+$('#cxR').value;$('#cxN').textContent=fmt(n);
+    $('#cxBox').innerHTML=fs.map(([l,f],i)=>{const o=f(n);return `<div class="cx"><b class="mono">${l}</b><div class="bar2"><div class="${i===4?'hot':''}" style="width:${Math.max(1.5,Math.log10(o+1)/12*100)}%"></div></div><span class="t">${fmt(o)} op · ${time(o)}</span></div>`}).join('')}
+  $('#cxR').addEventListener('input',draw);draw();
+}
+
+/* ---------- Ricerca sequenziale ---------- */
+Player($('#pSeq'),{
+  controls:`<label class="f">Tipo <select data-k="m"><option value="a">array di int</option><option value="s">stringa</option></select></label>
+    <label class="f">Dati <input type="text" data-k="d" value="7, 3, 9, 1, 5" size="16" aria-label="Dati"></label>
+    <label class="f">Cerco <input type="text" data-k="x" value="9" size="4" aria-label="Valore da cercare"></label>`,
+  get(h){
+    const m=$('[data-k=m]',h).value,di=$('[data-k=d]',h),xi=$('[data-k=x]',h);
+    if(h.dataset.last!==m){di.value=m==='a'?'7, 3, 9, 1, 5':'informatica';xi.value=m==='a'?'9':'m';h.dataset.last=m}
+    if(m==='a'){
+      const A=parseArr(di.value,[7,3,9,1,5]);di.value=A.join(', ');let x=parseInt(xi.value,10);if(isNaN(x))x=9;xi.value=x;
+      return{code:`
+/* Restituisce la posizione di x, oppure -1 */
+int ricercaSequenziale(int v[], int n, int x) {
+    for (int i = 0; i < n; i++) {       @@for
+        if (v[i] == x)                  @@if
+            return i;   // trovato      @@ret
+    }
+    return -1;          // non c'è      @@nf
+}`,build(){
+        const R=new SRec(A,{res:null,mode:'a',x});
+        R.snap(null,`Cerco <b>${x}</b> in un array di ${A.length} elementi, partendo da <code>i = 0</code>.`);
+        for(let i=0;i<=A.length;i++){
+          R.snap('for',`Controllo del ciclo: <code>i &lt; n</code> → <code>${i} &lt; ${A.length}</code>? ${i<A.length?'sì':'<b>no</b>, ho guardato tutto'}.`,{},{i});
+          if(i===A.length)break;
+          R.c++;const ok=A[i]===x;
+          R.snap('if',`Confronto <code>v[${i}] == ${x}</code> → <code>${A[i]} == ${x}</code>? ${ok?'<b>sì!</b>':'no, passo al successivo.'}`,{[i]:ok?'ok':'cur'},{i});
+          if(ok){R.x.res=i;R.snap('ret',`<b>Trovato</b> in posizione ${i}, con ${R.c} confronti. Esco subito con <code>return ${i}</code>.`,{[i]:'ok'},{i});return R.steps}
+        }
+        R.x.res=-1;R.snap('nf',`Il valore non c'è: <code>return -1</code>. È il <b>caso peggiore</b>: ${R.c} confronti, uno per ogni elemento.`);
+        return R.steps}};
+    }
+    const S=(di.value||'informatica').slice(0,12),c=(xi.value||'m')[0];di.value=S;xi.value=c;const A=[...S];
+    return{code:`
+/* Posizione del primo carattere c, oppure -1 */
+int cercaCarattere(char s[], char c) {
+    for (int i = 0; s[i] != '\\0'; i++) {  @@for
+        if (s[i] == c)                     @@if
+            return i;                      @@ret
+    }
+    return -1;                             @@nf
+}`,build(){
+      const R=new SRec([...A,'\\0'],{res:null,mode:'s'});
+      R.snap(null,`Una stringa è un array di <code>char</code> che termina con <code>'\\0'</code>: non serve passare <code>n</code>. Cerco <b>'${esc(c)}'</b> in "${esc(S)}".`);
+      for(let i=0;i<=A.length;i++){
+        R.snap('for',`Condizione del ciclo: <code>s[${i}] != '\\0'</code>? ${i<A.length?`sì (<code>'${esc(A[i])}'</code>)`:'<b>no</b>: sono arrivato al terminatore'}.`,{[i]:i===A.length?'cur':''},{i});
+        if(i===A.length)break;
+        R.c++;const ok=A[i]===c;
+        R.snap('if',`<code>s[${i}] == '${esc(c)}'</code> → <code>'${esc(A[i])}' == '${esc(c)}'</code>? ${ok?'<b>sì!</b>':'no.'}`,{[i]:ok?'ok':'cur'},{i});
+        if(ok){R.x.res=i;R.snap('ret',`<b>Trovato</b>: <code>return ${i}</code>.`,{[i]:'ok'},{i});return R.steps}
+      }
+      R.x.res=-1;R.snap('nf','Carattere non presente: <code>return -1</code>.');return R.steps}};
+  },
+  render(s,viz){
+    viz.innerHTML=`<div><div class="box-h"><span>${s.x.mode==='a'?'Array v':'Stringa s'}</span></div>${cellsHTML(s.v,s.mk,s.pt,x=>s.x.mode==='s'?(x==='\\0'?'\\0':`'${x}'`):x)}</div>
+      ${cntHTML(s,'risultato').replace(`<b>${s.s}</b>risultato`,`<b>${s.x.res==null?'…':s.x.res}</b>risultato`)}`;
+  }
+});
+
+/* ---------- Ricerca binaria ---------- */
+const BINC={it:`
+int ricercaBinaria(int v[], int n, int x) {
+    int sx = 0;                     @@init
+    int dx = n - 1;
+    while (sx <= dx) {              @@wh
+        int medio = (sx + dx) / 2;  @@m
+        if (v[medio] == x)          @@eq
+            return medio;           @@ret
+        else if (x < v[medio])      @@lt
+            dx = medio - 1;         @@left
+        else
+            sx = medio + 1;         @@right
+    }
+    return -1;   // intervallo vuoto  @@nf
+}`,ric:`
+int ricercaBinariaRic(int v[], int sx, int dx, int x) {
+    if (sx > dx)                       @@wh
+        return -1;                     @@nf
+    int medio = (sx + dx) / 2;         @@m
+    if (v[medio] == x)                 @@eq
+        return medio;                  @@ret
+    else if (x < v[medio])             @@lt
+        return ricercaBinariaRic(v, sx, medio - 1, x);  @@left
+    else
+        return ricercaBinariaRic(v, medio + 1, dx, x);  @@right
+}`};
+Player($('#pBin'),{
+  controls:`<label class="f">Versione <select data-k="v"><option value="it">iterativa</option><option value="ric">ricorsiva</option></select></label>
+    <label class="f">Array <input type="text" data-k="d" value="2, 5, 8, 12, 16, 23, 38, 56, 72" size="24" aria-label="Array"></label>
+    <label class="f">Cerco <input type="number" data-k="x" value="23"></label>`,
+  get(h){
+    const ver=$('[data-k=v]',h).value,di=$('[data-k=d]',h);
+    const A=parseArr(di.value,[2,5,8,12,16,23,38,56,72]).sort((a,b)=>a-b);di.value=A.join(', ');
+    let x=parseInt($('[data-k=x]',h).value,10);if(isNaN(x))x=23;$('[data-k=x]',h).value=x;
+    return{code:BINC[ver],build(){
+      const R=new SRec(A,{rows:[],depth:0});const X=R.x;
+      const mk=(sx,dx,m,f)=>{const o={};A.forEach((_,i)=>{if(i<sx||i>dx)o[i]='off'});if(m!=null)o[m]=f?'ok':'cur';return o};
+      let sx=0,dx=A.length-1,passo=0;
+      R.snap(ver==='it'?'init':null,ver==='it'?`Array ordinato già pronto. Inizializzo <code>sx = 0</code> e <code>dx = ${dx}</code>: all'inizio l'intervallo è tutto l'array.`:`Prima chiamata: <code>ricercaBinariaRic(v, 0, ${dx}, ${x})</code>.`,mk(sx,dx),{sx,dx});
+      while(true){
+        R.snap('wh',ver==='it'?`<code>sx &lt;= dx</code> → <code>${sx} &lt;= ${dx}</code>? ${sx<=dx?'sì, continuo':'<b>no</b>: intervallo vuoto'}.`:`${passo?`Chiamata ricorsiva n. ${passo+1}: `:''}<code>sx &gt; dx</code> → <code>${sx} &gt; ${dx}</code>? ${sx>dx?'<b>sì</b>: caso base, intervallo vuoto':'no'}.`,mk(sx,dx),{sx,dx});
+        if(sx>dx)break;
+        const m=Math.floor((sx+dx)/2);passo++;R.c++;
+        R.snap('m',`<code>medio = (${sx} + ${dx}) / 2 = ${m}</code> (divisione intera), <code>v[${m}] = ${A[m]}</code>.`,mk(sx,dx,m),{sx,dx,medio:m});
+        if(A[m]===x){X.rows.push([passo,sx,dx,m,A[m],'<b>trovato!</b>']);R.snap('eq',`<code>v[${m}] == ${x}</code>: <b>trovato!</b>`,mk(sx,dx,m,true),{sx,dx,medio:m});
+          R.snap('ret',`<code>return ${m}</code>: ${x} è in posizione ${m}, con <b>${passo}</b> confronti su ${A.length} elementi.`,mk(sx,dx,m,true),{medio:m});return R.steps}
+        R.snap('lt',`<code>${x} &lt; ${A[m]}</code>? ${x<A[m]?'sì':'no'}.`,mk(sx,dx,m),{sx,dx,medio:m});
+        if(x<A[m]){X.rows.push([passo,sx,dx,m,A[m],`${x} &lt; ${A[m]} → sinistra (dx = ${m-1})`]);dx=m-1;R.snap('left',`Il valore può stare solo a <b>sinistra</b>: ${ver==='it'?`<code>dx = medio - 1 = ${dx}</code>`:`richiamo su <code>[${sx} … ${dx}]</code>`}. Scartata metà dell'array!`,mk(sx,dx),{sx,dx})}
+        else{X.rows.push([passo,sx,dx,m,A[m],`${x} &gt; ${A[m]} → destra (sx = ${m+1})`]);sx=m+1;R.snap('right',`Il valore può stare solo a <b>destra</b>: ${ver==='it'?`<code>sx = medio + 1 = ${sx}</code>`:`richiamo su <code>[${sx} … ${dx}]</code>`}. Scartata metà dell'array!`,mk(sx,dx),{sx,dx})}
+      }
+      R.snap('nf',`<code>return -1</code>: ${x} non c'è. Sono bastati <b>${R.c}</b> confronti.`,mk(1,0));
+      return R.steps}};
+  },
+  render(s,viz){
+    const rows=s.x.rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td style="text-align:left;font-family:Archivo,sans-serif">${r[5]}</td></tr>`).join('');
+    viz.innerHTML=`<div><div class="box-h"><span>Array ordinato — grigio tratteggiato = scartato</span></div>${cellsHTML(s.v,s.mk,s.pt)}</div>${cntHTML(s,'elementi').replace(`<b>${s.s}</b>elementi`,`<b>${s.v.length}</b>elementi`)}
+      <div class="scroll"><table class="steps"><tr><th>Passo</th><th>sx</th><th>dx</th><th>medio</th><th>v[medio]</th><th style="text-align:left">Decisione</th></tr>${rows||'<tr><td colspan="6" style="text-align:left;font-family:Archivo">La tabella si riempie a ogni passo.</td></tr>'}</table></div>`;
+  }
+});
+
+/* ---------- Gara sequenziale vs binaria ---------- */
+{
+  let timer=null,st=null;const N=1000;
+  const seqT=$('#rSeqT'),binT=$('#rBinT');
+  function draw(){
+    $('.fill',seqT).style.width=(st.si/N*100)+'%';$('.tg',seqT).style.left=(st.t/N*100)+'%';$('.tg',binT).style.left=(st.t/N*100)+'%';
+    const w=$('.win',binT);w.style.left=(st.sx/N*100)+'%';w.style.width=(Math.max(0,st.dx-st.sx+1)/N*100)+'%';
+    $('#rSeqN').textContent=st.sc;$('#rBinN').textContent=st.bc;
+  }
+  function tick(){
+    if(!st.sd){st.sc++;if(st.si===st.t)st.sd=true;else st.si++}
+    if(!st.bd){st.bc++;const m=Math.floor((st.sx+st.dx)/2);if(m===st.t){st.bd=true;st.sx=st.dx=m}else if(st.t<m)st.dx=m-1;else st.sx=m+1}
+    draw();
+    if(st.sd&&st.bd){clearInterval(timer);timer=null;$('#rMsg').innerHTML=`Binaria: <b>${st.bc}</b> confronti · Sequenziale: <b>${st.sc}</b> confronti. La binaria è stata ${Math.round(st.sc/st.bc*10)/10} volte più rapida (ma richiede l'array ordinato!).`}
+  }
+  function go(){clearInterval(timer);st={t:rnd(0,N-1),si:0,sc:0,sd:false,sx:0,dx:N-1,bc:0,bd:false};$('#rTarget').textContent=`Cerco il valore in posizione ${st.t}`;$('#rMsg').textContent='';draw();timer=setInterval(tick,12)}
+  $('#rGo').onclick=go;$('#rSkip').onclick=()=>{if(!st)return;while(!(st.sd&&st.bd))tick()};
+  st={t:500,si:0,sc:0,sd:true,sx:0,dx:N-1,bc:0,bd:true};draw();
+}
+
+/* ---------- Selection Sort ---------- */
+const arrCtl=(def)=>`<label class="f">Array <input type="text" data-k="d" value="${def}" size="18" aria-label="Valori da ordinare"></label><button class="b" data-rnd type="button">Casuale</button>`;
+function bindRnd(host,len=7){host.addEventListener('click',e=>{if(!e.target.closest('[data-rnd]'))return;const d=$('[data-k=d]',host);d.value=randArr(len,5,99).join(', ');d.dispatchEvent(new Event('change'))})}
+const selP=Player($('#pSel'),{
+  controls:arrCtl('64, 25, 12, 22, 11'),
+  get(h){const di=$('[data-k=d]',h),A=parseArr(di.value,[64,25,12,22,11]);di.value=A.join(', ');return{code:`
+void selectionSort(int v[], int n) {
+    for (int i = 0; i < n - 1; i++) {         @@fi
+        int posMin = i;                       @@pm
+        for (int j = i + 1; j < n; j++) {     @@fj
+            if (v[j] < v[posMin])             @@if
+                posMin = j;                   @@up
+        }
+        if (posMin != i)                      @@chk
+            scambia(&v[i], &v[posMin]);       @@sw
+    }
+}`,build(){
+    const R=new SRec(A),v=R.v,n=v.length;
+    R.snap(null,`Array iniziale di ${n} elementi. Tutto è ancora "parte da ordinare".`);
+    for(let i=0;i<n-1;i++){
+      let p=i;
+      R.snap('fi',`<span class="badge">PASSATA i = ${i}</span> Devo riempire la posizione ${i} con il minimo della parte da ordinare.`,{},{i});
+      R.snap('pm',`Suppongo che il minimo sia <code>v[${i}] = ${v[i]}</code>: <code>posMin = ${i}</code>.`,{[i]:'min'},{i,posMin:p});
+      for(let j=i+1;j<n;j++){
+        R.c++;const lt=v[j]<v[p];
+        R.snap('if',`Confronto <code>v[${j}] &lt; v[posMin]</code> → <code>${v[j]} &lt; ${v[p]}</code>? ${lt?'<b>sì</b>':'no'}.`,{[p]:'min',[j]:'cmp'},{i,j,posMin:p});
+        if(lt){p=j;R.snap('up',`Nuovo minimo: <code>posMin = ${j}</code> (valore ${v[j]}).`,{[p]:'min'},{i,j,posMin:p})}
+      }
+      if(p!==i){
+        R.snap('chk',`Il minimo è <b>${v[p]}</b> in posizione ${p}, diversa da ${i}: serve uno scambio.`,{[p]:'min',[i]:'cmp'},{i,posMin:p});
+        [v[i],v[p]]=[v[p],v[i]];R.s++;R.done.push(i);
+        R.snap('sw',`<code>scambia(&amp;v[${i}], &amp;v[${p}])</code>: ${v[p]} ↔ ${v[i]}. Ora <code>v[${i}] = ${v[i]}</code> è al suo posto definitivo.`,{[i]:'swap',[p]:'swap'},{i,posMin:p});
+      }else{R.done.push(i);R.snap('chk',`Il minimo è già in posizione ${i} (<code>posMin == i</code>): <b>nessuno scambio</b>.`,{},{i,posMin:p})}
+    }
+    R.done.push(n-1);R.snap(null,`Ordinato! L'ultimo elemento è automaticamente al posto giusto. <b>${R.c}</b> confronti = n(n−1)/2 = ${n*(n-1)/2}, e solo <b>${R.s}</b> scambi.`);
+    return R.steps}}},
+  render(s,viz){viz.innerHTML=barsHTML(s)+cntHTML(s)}
+});
+bindRnd(selP.host);
+
+/* ---------- Bubble Sort ---------- */
+const bubP=Player($('#pBub'),{
+  controls:`<label class="f">Dati <select data-k="m"><option value="a">array di int</option><option value="s">stringa "banana"</option></select></label>`+arrCtl('5, 1, 4, 2, 8'),
+  get(h){
+    const m=$('[data-k=m]',h).value,di=$('[data-k=d]',h);
+    if(h.dataset.last!==m){di.value=m==='a'?'5, 1, 4, 2, 8':'banana';h.dataset.last=m}
+    $('[data-rnd]',h).hidden=m==='s';
+    if(m==='s'){
+      const S=(di.value.replace(/[^a-zA-Z]/g,'')||'banana').slice(0,10);di.value=S;const A=[...S].map(c=>c.charCodeAt(0));
+      return{code:`
+void ordinaStringa(char s[]) {
+    int n = strlen(s);
+    for (int i = 0; i < n - 1; i++) {             @@fi
+        for (int j = 0; j < n - 1 - i; j++) {     @@fj
+            if (s[j] > s[j + 1]) {                @@if
+                char tmp = s[j];                  @@sw
+                s[j] = s[j + 1];
+                s[j + 1] = tmp;
+            }
+        }
+    }
+}`,build(){
+        const R=new SRec(A,{str:true}),v=R.v,n=v.length,ch=c=>`'${String.fromCharCode(c)}'`;
+        R.snap(null,`Stringa "${esc(S)}": i caratteri si confrontano con il loro <b>codice ASCII</b> (es. 'a' = 97, 'b' = 98, 'n' = 110).`);
+        for(let i=0;i<n-1;i++){
+          R.snap('fi',`<span class="badge">PASSATA ${i+1}</span>`,{},{});
+          for(let j=0;j<n-1-i;j++){R.c++;const gt=v[j]>v[j+1];
+            R.snap('if',`<code>s[${j}] &gt; s[${j+1}]</code> → <code>${ch(v[j])} (${v[j]}) &gt; ${ch(v[j+1])} (${v[j+1]})</code>? ${gt?'<b>sì</b>':'no'}.`,{[j]:'cmp',[j+1]:'cmp'},{j,'j+1':j+1});
+            if(gt){[v[j],v[j+1]]=[v[j+1],v[j]];R.s++;R.snap('sw',`Scambio con la variabile <code>tmp</code>.`,{[j]:'swap',[j+1]:'swap'},{j,'j+1':j+1})}}
+          R.done.push(n-1-i);
+        }
+        R.done.push(0);R.snap(null,`Risultato: "<b>${esc(String.fromCharCode(...v))}</b>". ${R.c} confronti, ${R.s} scambi.`);return R.steps}};
+    }
+    const A=parseArr(di.value,[5,1,4,2,8]);di.value=A.join(', ');
+    return{code:`
+void bubbleSort(int v[], int n) {
+    int scambiato = 1;
+    for (int i = 0; i < n - 1 && scambiato; i++) {  @@fi
+        scambiato = 0;                               @@z
+        for (int j = 0; j < n - 1 - i; j++) {        @@fj
+            if (v[j] > v[j + 1]) {                   @@if
+                scambia(&v[j], &v[j + 1]);           @@sw
+                scambiato = 1;
+            }
+        }
+    }                                                @@end
+}`,build(){
+      const R=new SRec(A,{flag:1,pass:0}),v=R.v,n=v.length;
+      R.snap(null,`Array iniziale. Ad ogni passata la "bolla" più grande sale in fondo.`);
+      let sw=1,i=0;
+      for(i=0;i<n-1&&sw;i++){
+        R.x.pass=i+1;sw=0;R.x.flag=0;
+        R.snap('z',`<span class="badge">PASSATA ${i+1}</span> Azzero <code>scambiato = 0</code>. Il ciclo interno arriva fino a <code>j &lt; ${n-1-i}</code>: gli ultimi ${i} sono già a posto.`);
+        for(let j=0;j<n-1-i;j++){R.c++;const gt=v[j]>v[j+1];
+          R.snap('if',`Confronto i vicini <code>v[${j}] &gt; v[${j+1}]</code> → <code>${v[j]} &gt; ${v[j+1]}</code>? ${gt?'<b>sì</b>: sono in ordine sbagliato':'no, vanno bene'}.`,{[j]:'cmp',[j+1]:'cmp'},{j,'j+1':j+1});
+          if(gt){[v[j],v[j+1]]=[v[j+1],v[j]];R.s++;sw=1;R.x.flag=1;R.snap('sw',`<code>scambia</code>: ${v[j+1]} ↔ ${v[j]}. <code>scambiato = 1</code>.`,{[j]:'swap',[j+1]:'swap'},{j,'j+1':j+1})}
+        }
+        R.done.push(n-1-i);
+        R.snap('end',sw?`Fine passata ${i+1}: <code>v[${n-1-i}] = ${v[n-1-i]}</code> è al suo posto definitivo. Ci sono stati scambi, quindi continuo.`:`Fine passata ${i+1}: <b>nessuno scambio</b> (<code>scambiato = 0</code>) → l'array è già ordinato, <b>mi fermo!</b>`);
+      }
+      for(let k=0;k<n;k++)if(!R.done.includes(k))R.done.push(k);
+      R.snap(null,`Ordinato in <b>${R.x.pass}</b> passat${R.x.pass===1?'a':'e'} su ${n-1} possibili: ${R.c} confronti, ${R.s} scambi.`);
+      return R.steps}};
+  },
+  render(s,viz){viz.innerHTML=barsHTML(s,v=>s.x.str?String.fromCharCode(v):v)+cntHTML(s,'scambi',s.x.str?'':`<div class="${s.x.flag?'flag':''}"><b>${s.x.flag}</b>scambiato</div><div><b>${s.x.pass}</b>passata</div>`)}
+});
+bindRnd(bubP.host);
+
+/* ---------- Insertion Sort ---------- */
+const insP=Player($('#pIns'),{
+  controls:arrCtl('12, 11, 13, 5, 6'),
+  get(h){const di=$('[data-k=d]',h),A=parseArr(di.value,[12,11,13,5,6]);di.value=A.join(', ');return{code:`
+void insertionSort(int v[], int n) {
+    for (int i = 1; i < n; i++) {
+        int chiave = v[i];       // da inserire   @@key
+        int j = i - 1;                            @@j
+        // sposto a destra i più grandi
+        while (j >= 0 && v[j] > chiave) {         @@wh
+            v[j + 1] = v[j];                      @@sh
+            j--;                                  @@dec
+        }
+        v[j + 1] = chiave;       // nel buco      @@ins
+    }
+}`,build(){
+    const R=new SRec(A,{key:null,hole:-1}),v=R.v,n=v.length;const X=R.x;
+    const sorted=i=>{R.done=Array.from({length:i},(_,k)=>k)};
+    sorted(1);R.snap(null,`All'inizio la parte ordinata contiene solo <code>v[0] = ${v[0]}</code>: una "carta" da sola è già in ordine.`);
+    for(let i=1;i<n;i++){
+      const key=v[i];X.key=key;X.hole=i;
+      R.snap('key',`<span class="badge">i = ${i}</span> Prendo la carta <code>chiave = v[${i}] = ${key}</code> e la tengo da parte: in posizione ${i} resta un <b>buco</b>.`,{[i]:'hole'},{i});
+      let j=i-1;R.snap('j',`<code>j = ${j}</code>: parto a confrontare dall'ultimo elemento ordinato.`,{[X.hole]:'hole'},{i,j});
+      while(true){
+        if(j<0){R.snap('wh',`<code>j &gt;= 0</code>? No (<code>j = -1</code>): sono arrivato all'inizio dell'array.`,{[X.hole]:'hole'},{i});break}
+        R.c++;const gt=v[j]>key;
+        R.snap('wh',`<code>v[${j}] &gt; chiave</code> → <code>${v[j]} &gt; ${key}</code>? ${gt?'<b>sì</b>: va spostato a destra':'no: ho trovato il posto'}.`,{[X.hole]:'hole',[j]:'cmp'},{i,j});
+        if(!gt)break;
+        v[j+1]=v[j];R.s++;X.hole=j;
+        R.snap('sh',`<code>v[${j+1}] = v[${j}]</code>: sposto ${v[j]} a destra. Il buco si sposta in posizione ${j}.`,{[j+1]:'swap',[j]:'hole'},{i,j});
+        j--;R.snap('dec',`<code>j-- </code>→ <code>j = ${j}</code>.`,{[X.hole]:'hole'},{i,j});
+      }
+      v[j+1]=key;R.s++;X.key=null;X.hole=-1;sorted(i+1);
+      R.snap('ins',`<code>v[${j+1}] = chiave</code>: inserisco ${key} nel buco. La parte ordinata ora ha ${i+1} elementi.`,{[j+1]:'key'},{i});
+    }
+    R.snap(null,`Ordinato! ${R.c} confronti e ${R.s} spostamenti (nessuno scambio).`);
+    return R.steps}}},
+  render(s,viz){viz.innerHTML=barsHTML(s,v=>v,s.x.key!=null&&s.x.hole>=0?{i:s.x.hole,t:`chiave ${s.x.key}`}:null)+cntHTML(s,'spostamenti')}
+});
+bindRnd(insP.host);
+
+/* ---------- Merge Sort ---------- */
+const merP=Player($('#pMer'),{
+  controls:arrCtl('38, 27, 43, 3, 9, 82, 10'),
+  get(h){const di=$('[data-k=d]',h),A=parseArr(di.value,[38,27,43,3,9,82,10],8);di.value=A.join(', ');return{code:`
+void fondi(int v[], int tmp[], int sx, int m, int dx) {
+    int i = sx, j = m + 1, k = sx;              @@init
+    while (i <= m && j <= dx) {                 @@wh
+        if (v[i] <= v[j]) tmp[k++] = v[i++];    @@tl
+        else              tmp[k++] = v[j++];    @@tr
+    }
+    while (i <= m)  tmp[k++] = v[i++];          @@rl
+    while (j <= dx) tmp[k++] = v[j++];          @@rr
+    for (k = sx; k <= dx; k++) v[k] = tmp[k];   @@copy
+}
+
+void mergeSortRic(int v[], int tmp[], int sx, int dx) {
+    if (sx >= dx) return;                       @@base
+    int m = (sx + dx) / 2;                      @@m
+    mergeSortRic(v, tmp, sx, m);                @@left
+    mergeSortRic(v, tmp, m + 1, dx);            @@right
+    fondi(v, tmp, sx, m, dx);                   @@fondi
+}`,build(){
+    const n=A.length,nodes=[];
+    (function mk(sx,dx,d){nodes.push({sx,dx,d,st:'idle',fz:null});if(sx<dx){const m=Math.floor((sx+dx)/2);mk(sx,m,d+1);mk(m+1,dx,d+1)}})(0,n-1,0);
+    const R=new SRec(A,{nodes,tmp:Array(n).fill(null),stk:[],rng:null,ptr:{},tp:null});const X=R.x,v=R.v;
+    const node=(sx,dx)=>X.nodes.find(o=>o.sx===sx&&o.dx===dx);
+    const snap=(l,m)=>R.snap(l,m);
+    snap(null,`Array di ${n} elementi: <code>mergeSort</code> chiama <code>mergeSortRic(v, tmp, 0, ${n-1})</code>.`);
+    (function ms(sx,dx){
+      const nd=node(sx,dx);nd.st='act';X.stk.push(`mergeSortRic(${sx}, ${dx})`);X.rng={sx,dx,m:null};X.ptr={};X.tp=null;
+      if(sx>=dx){snap('base',`<span class="badge r">CASO BASE</span> <code>v[${sx}…${dx}]</code> ha un solo elemento (${v[sx]}): è già ordinato.`);nd.st='done';nd.fz=v.slice(sx,dx+1);X.stk.pop();return}
+      const m=Math.floor((sx+dx)/2);X.rng.m=m;
+      snap('m',`<span class="badge">DIVIDI</span> <code>m = (${sx} + ${dx}) / 2 = ${m}</code>: metà sinistra <code>[${sx}…${m}]</code>, metà destra <code>[${m+1}…${dx}]</code>.`);
+      nd.st='wait';snap('left',`Ordino ricorsivamente la metà <b>sinistra</b> <code>[${sx}…${m}]</code>. Questa chiamata resta in attesa sullo stack.`);
+      ms(sx,m);nd.st='act';X.rng={sx,dx,m};X.ptr={};
+      nd.st='wait';snap('right',`Sinistra ordinata. Ora la metà <b>destra</b> <code>[${m+1}…${dx}]</code>.`);
+      ms(m+1,dx);nd.st='act';X.rng={sx,dx,m};
+      snap('fondi',`<span class="badge">FONDI</span> Entrambe le metà sono ordinate: le fondo con <code>fondi(v, tmp, ${sx}, ${m}, ${dx})</code>.`);
+      let i=sx,j=m+1,k=sx;X.tmp=Array(n).fill(null);X.ptr={i,j};X.tp=k;
+      snap('init',`<code>i = ${i}</code> (inizio sinistra), <code>j = ${j}</code> (inizio destra), <code>k = ${k}</code> (posizione in tmp).`);
+      while(i<=m&&j<=dx){R.c++;
+        if(v[i]<=v[j]){X.tmp[k]=v[i];X.ptr={i,j};X.tp=k;snap('tl',`<code>${v[i]} &lt;= ${v[j]}</code>: prendo il <b>${v[i]}</b> da sinistra e lo copio in <code>tmp[${k}]</code>.`);k++;i++}
+        else{X.tmp[k]=v[j];X.ptr={i,j};X.tp=k;snap('tr',`<code>${v[i]} &gt; ${v[j]}</code>: prendo il <b>${v[j]}</b> da destra e lo copio in <code>tmp[${k}]</code>.`);k++;j++}
+        X.ptr={i,j};X.tp=k;}
+      while(i<=m){X.tmp[k]=v[i];X.ptr={i};X.tp=k;snap('rl',`La destra è finita: copio ciò che resta a sinistra, <b>${v[i]}</b> in <code>tmp[${k}]</code>.`);k++;i++}
+      while(j<=dx){X.tmp[k]=v[j];X.ptr={j};X.tp=k;snap('rr',`La sinistra è finita: copio ciò che resta a destra, <b>${v[j]}</b> in <code>tmp[${k}]</code>.`);k++;j++}
+      for(k=sx;k<=dx;k++){v[k]=X.tmp[k];R.s++}X.ptr={};X.tp=null;
+      nd.st='done';nd.fz=v.slice(sx,dx+1);
+      snap('copy',`Ricopio <code>tmp[${sx}…${dx}]</code> in <code>v</code>: il tratto <code>[${sx}…${dx}]</code> ora è ordinato: ${nd.fz.join(', ')}.`);
+      X.stk.pop();
+    })(0,n-1);
+    X.rng=null;X.tmp=Array(n).fill(null);R.done=A.map((_,i)=>i);
+    snap(null,`Ordinato! ${R.c} confronti nelle fusioni, ${R.s} copie da tmp a v. Profondità della ricorsione: circa log₂ n.`);
+    return R.steps}}},
+  render(s,viz){
+    const X=s.x,n=s.v.length,maxD=Math.max(...X.nodes.map(o=>o.d));
+    let tree='<div class="mtree">';
+    for(let d=0;d<=maxD;d++){tree+='<div class="mrow">'+X.nodes.filter(o=>o.d===d).map(o=>{const vals=o.st==='done'&&o.fz?o.fz:s.v.slice(o.sx,o.dx+1);
+      return `<div class="mnode ${o.st}" style="left:calc(${o.sx/n*100}% + 2px);width:calc(${(o.dx-o.sx+1)/n*100}% - 4px)">${vals.map(x=>`<span>${x}</span>`).join('')}</div>`}).join('')+'</div>'}
+    tree+='</div>';
+    const r=X.rng,mk={};if(r)for(let i=r.sx;i<=r.dx;i++)mk[i]=r.m==null?'cur':i<=r.m?'L':'R';
+    if(!r)s.v.forEach((_,i)=>mk[i]='ok');
+    const tmk={};X.tmp.forEach((x,i)=>{if(x==null)tmk[i]='tmpE'});if(X.tp!=null&&X.tmp[X.tp]!=null)tmk[X.tp]='cur';
+    viz.innerHTML=`<div><div class="box-h"><span>Albero delle chiamate</span></div>${tree}</div>
+     <div><div class="box-h"><span>v${r?` — tratto [${r.sx}…${r.dx}]${r.m!=null?`, sinistra grigia · destra rosata`:''}`:''}</span></div>${cellsHTML(s.v,mk,X.ptr)}</div>
+     <div><div class="box-h"><span>tmp (array di appoggio)</span></div>${cellsHTML(X.tmp.map(x=>x==null?'·':x),tmk,X.tp!=null?{k:X.tp}:{})}</div>
+     <div class="vz2"><div><div class="stk-h"><span>Stack</span><span>profondità ${X.stk.length}</span></div><div class="stk">${X.stk.slice().reverse().map((f,i)=>`<div class="fr${i===0?' top':''}"><b>${f}</b></div>`).join('')||'<div class="fr main">mergeSort</div>'}</div></div>${cntHTML(s,'copie')}</div>`;
+  }
+});
+bindRnd(merP.host,7);
+
+/* ---------- La gara ---------- */
+{
+  function* selG(a){const n=a.length;for(let i=0;i<n-1;i++){let p=i;for(let j=i+1;j<n;j++){yield['c',j,p];if(a[j]<a[p])p=j}if(p!==i){[a[i],a[p]]=[a[p],a[i]];yield['s',i,p]}}}
+  function* bubG(a){const n=a.length;let sw=true;for(let i=0;i<n-1&&sw;i++){sw=false;for(let j=0;j<n-1-i;j++){yield['c',j,j+1];if(a[j]>a[j+1]){[a[j],a[j+1]]=[a[j+1],a[j]];sw=true;yield['s',j,j+1]}}}}
+  function* insG(a){for(let i=1;i<a.length;i++){const key=a[i];let j=i-1;while(j>=0){yield['c',j,i];if(a[j]>key){a[j+1]=a[j];yield['s',j+1,j];j--}else break}a[j+1]=key;yield['s',j+1,j+1]}}
+  function* merG(a){const t=a.slice();function* ms(sx,dx){if(sx>=dx)return;const m=(sx+dx)>>1;yield* ms(sx,m);yield* ms(m+1,dx);let i=sx,j=m+1,k=sx;while(i<=m&&j<=dx){yield['c',i,j];t[k++]=a[i]<=a[j]?a[i++]:a[j++]}while(i<=m)t[k++]=a[i++];while(j<=dx)t[k++]=a[j++];for(k=sx;k<=dx;k++){a[k]=t[k];yield['s',k,k]}}yield* ms(0,a.length-1)}
+  const ALG=[['Selection Sort',selG,'scambi'],['Bubble Sort',bubG,'scambi'],['Insertion Sort',insG,'spostamenti'],['Merge Sort',merG,'copie']];
+  let base=[],racers=[],timer=null,place=0;const box=$('#gaBox');
+  function newArr(){const n=+$('#gaN').value,t=$('#gaT').value;let a=randArr(n,5,100);
+    if(t!=='rnd')a.sort((x,y)=>x-y);if(t==='rev')a.reverse();if(t==='quasi')for(let k=0;k<Math.max(1,n/10);k++){const i=rnd(0,n-2);[a[i],a[i+1]]=[a[i+1],a[i]]}
+    base=a;setup();$('#gaMsg').textContent='Premi "Via!" per far partire la gara.'}
+  function setup(){clearInterval(timer);timer=null;place=0;racers=ALG.map(([name,g,lab])=>{const a=base.slice();return{name,lab,a,it:g(a),c:0,s:0,h:[],fin:false,pl:0}});draw()}
+  function draw(){const mx=Math.max(...base);box.innerHTML=racers.map(r=>`<div class="rc${r.pl===1?' win1':''}"><div class="rh"><b>${r.name}</b><span class="place">${r.pl?r.pl+'° posto':''}</span></div>
+    <div class="mini${r.fin?' fin':''}">${r.a.map((v,i)=>`<div class="${r.h.includes(i)?'h':''}" style="height:${v/mx*100}%"></div>`).join('')}</div>
+    <div class="st"><span><b>${r.c}</b>confronti</span><span><b>${r.s}</b>${r.lab}</span><span><b>${r.c+r.s}</b>operazioni</span></div></div>`).join('')}
+  function tick(){
+    const per=[0,1,1,2,5,12][+$('#gaS').value];
+    for(let q=0;q<per;q++)racers.forEach(r=>{if(r.fin)return;const e=r.it.next();if(e.done){r.fin=true;r.h=[];r.pl=++place;return}const[t,i,j]=e.value;if(t==='c')r.c++;else r.s++;r.h=[i,j]});
+    draw();
+    if(racers.every(r=>r.fin)){clearInterval(timer);timer=null;const w=racers.find(r=>r.pl===1);$('#gaMsg').innerHTML=`Vince <b>${w.name}</b> con ${w.c+w.s} operazioni. Prova un altro tipo di array: cambia la classifica?`}
+  }
+  $('#gaGo').onclick=()=>{setup();$('#gaMsg').textContent='Gara in corso…';timer=setInterval(tick,[0,120,60,40,30,25][+$('#gaS').value])};
+  $('#gaNew').onclick=newArr;$('#gaN').onchange=newArr;$('#gaT').onchange=newArr;newArr();
+  window.__stopRace=()=>{clearInterval(timer);timer=null};
+}
+
+/* ---------- Quiz ---------- */
+{
+  const Q=[
+    {t:'Quale algoritmo di ricerca richiede che l\'array sia <b>ordinato</b>?',o:['Ricerca sequenziale','Ricerca binaria','Entrambe','Nessuna'],a:1,e:'La binaria scarta metà dell\'array confrontando con l\'elemento centrale: funziona solo se gli elementi sono in ordine.'},
+    {t:'Cerco 23 in <code>{2, 5, 8, 12, 16, 23, 38, 56, 72}</code> con la ricerca binaria. Quanti confronti con <code>v[medio]</code> servono?',o:['1','3','6','9'],a:1,e:'medio = 4 (16) → destra; medio = 6 (38) → sinistra; medio = 5 (23) → trovato. Tre passi.'},
+    {t:'Dopo la <b>prima passata</b> del Bubble Sort su <code>{5, 1, 4, 2, 8}</code> l\'array è:',o:['1 2 4 5 8','1 4 2 5 8','1 5 4 2 8','5 4 2 1 8'],a:1,e:'Tre scambi (5↔1, 5↔4, 5↔2), poi 5 e 8 sono già in ordine: il massimo è in fondo.'},
+    {t:'Selection Sort su un array <b>già ordinato</b> di n elementi: quanti confronti fa?',o:['n − 1','n(n−1)/2','0','n log n'],a:1,e:'Cerca comunque il minimo ad ogni passata: O(n²) in tutti i casi. Gli scambi invece sono 0.'},
+    {t:'Qual è il numero <b>massimo</b> di scambi del Selection Sort su 5 elementi?',o:['4','5','10','25'],a:0,e:'Al massimo uno scambio per passata, e le passate sono n − 1 = 4.'},
+    {t:'Quale algoritmo è il più adatto per un array <b>quasi ordinato</b>?',o:['Selection Sort','Merge Sort','Insertion Sort','Ricerca binaria'],a:2,e:'Insertion Sort sposta pochissimi elementi quando quasi tutti sono già al loro posto: vicino a O(n).'},
+    {t:'Quale algoritmo di ordinamento richiede un <b>array di appoggio</b>?',o:['Bubble Sort','Insertion Sort','Merge Sort','Selection Sort'],a:2,e:'La funzione fondi copia gli elementi in tmp e poi li ricopia in v: serve memoria extra grande quanto l\'array.'},
+    {t:'Con n = 1 000 000, quante operazioni circa per un algoritmo O(n log n)?',o:['20','1 000 000','20 000 000','1 000 000 000 000'],a:2,e:'log₂(1 000 000) ≈ 20, quindi n · 20 ≈ 20 milioni. Un O(n²) ne farebbe mille miliardi!'}];
+  let ans=[];const bx=$('#qBox'),sc=$('#qScore');
+  function draw(){
+    bx.innerHTML=Q.map((q,i)=>`<div class="q${ans[i]!=null?' done':''}"><b>${i+1}.</b> ${q.t}<div class="opts">${q.o.map((o,j)=>`<button data-q="${i}" data-o="${j}" class="${ans[i]!=null?(j===q.a?'ok':j===ans[i]?'no':''):''}" ${ans[i]!=null?'disabled':''}>${esc(o)}</button>`).join('')}</div><div class="fb">${ans[i]===q.a?'<b>Giusto!</b> ':'<b style="color:var(--red)">Non proprio.</b> '}${q.e}</div></div>`).join('');
+    const done=ans.filter(x=>x!=null).length,ok=Q.filter((q,i)=>ans[i]===q.a).length;
+    sc.textContent=`Punteggio: ${ok} / ${Q.length}${done<Q.length?` · risposte date: ${done}`:ok===Q.length?' · Perfetto!':''}`;
+  }
+  bx.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;ans[+b.dataset.q]=+b.dataset.o;draw()});
+  $('#qReset').onclick=()=>{ans=[];draw()};draw();
+}
+
+
+/* ---------- Tema chiaro/scuro ---------- */
+{
+  const root=document.documentElement,btn=$('#themeBtn');
+  const sys=()=>{try{return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){return 'light'}};
+  let saved=null;try{saved=localStorage.getItem('tema')}catch(e){}
+  const cur=()=>root.dataset.theme||sys();
+  function apply(t){root.dataset.theme=t;const d=t==='dark';$('#themeIco').textContent=d?'☀':'☾';$('#themeTxt').textContent=d?'Tema chiaro':'Tema scuro';btn.setAttribute('aria-pressed',String(d))}
+  apply(saved||cur());
+  btn.addEventListener('click',()=>{const t=cur()==='dark'?'light':'dark';apply(t);try{localStorage.setItem('tema',t)}catch(e){}});
+}
+/* ---------- Schede e tastiera ---------- */
+const panels=$$('.panel'),tabs=$$('.tabs button');
+function showTab(id){
+  if(!panels.some(p=>p.id===id))id=panels[0].id;
+  panels.forEach(p=>p.hidden=p.id!==id);tabs.forEach(t=>t.setAttribute('aria-selected',String(t.dataset.t===id)));
+  players.forEach(p=>p.stop());
+}
+tabs.forEach(t=>t.addEventListener('click',()=>{try{history.replaceState(null,'','#'+t.dataset.t)}catch(e){}showTab(t.dataset.t);window.scrollTo({top:0})}));
+addEventListener('hashchange',()=>showTab(location.hash.slice(1)));
+showTab(location.hash.slice(1));
+addEventListener('keydown',e=>{
+  if(e.target.closest('input,select,textarea'))return;
+  if(e.key===' '&&e.target.closest('button'))return;
+  const p=players.find(p=>!p.host.closest('.panel').hidden);if(!p)return;
+  if(e.key==='ArrowRight'){p.stop();p.go(1);e.preventDefault()}
+  else if(e.key==='ArrowLeft'){p.stop();p.go(-1);e.preventDefault()}
+  else if(e.key===' '){p.play();e.preventDefault()}
+});
+}
+</script>
+</body>
+</html>

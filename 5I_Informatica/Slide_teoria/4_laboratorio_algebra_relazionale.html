@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio di algebra relazionale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool, precise like a DBMS manual
+   IDEA a query execution plan printed as a tree: each operator is a station, the rows flow upward
+   PICTURE the live operator tree + the intermediate table of the current step, with kept and discarded rows
+   COLOUR always light for the interactive whiteboard: white ground, ink, deep teal for kept/true, brick red for discarded, amber for UNKNOWN
+   TYPE Libre Caslon Text titles + Inter text + JetBrains Mono for algebra and SQL
+   LAYOUT laptop: teal title band, then editor/tree/SQL left and step tables right; phone: stacked */
+:root{color-scheme:light;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e4ebe9);--mut:light-dark(#56606b,#97a8a5);--teal:light-dark(#0b5d63,#5cc2c8);--deep:light-dark(#0b5d63,#0a3a3e);--tbg:light-dark(#e2f0f0,#123638);--red:light-dark(#a8261d,#ff8f84);--rbg:light-dark(#fbeceb,#3a1815);--amb:light-dark(#8a5a00,#f2b84b);--abg:light-dark(#fff3d6,#3a2c0c);--rule:light-dark(#d8dee1,#26343338);--line:light-dark(#d8dee1,#2a3a39);--panel:light-dark(#f5f7f7,#111c1d);--code:light-dark(#f3f6f6,#0f1a1b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:700;line-height:1.08;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:10px}
+h3{font-size:20px;margin-bottom:8px}
+p{margin:0 0 10px}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.92em}
+.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+header.band{background:var(--tbg);color:var(--ink);padding-bottom:22px;border-bottom:4px solid var(--teal)}
+header h1{color:var(--teal)}
+header p{color:var(--ink);max-width:68ch;margin-top:10px}
+.lab{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1040px){.lab{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.side{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.col{display:grid;gap:16px;align-content:start}
+label{font-weight:600;font-size:14px}
+select,input,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
+select,input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+textarea{width:100%;min-height:96px;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:"JetBrains Mono",monospace;font-size:15px;line-height:1.5}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--teal) 60%,transparent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.g2{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+button{cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:8px 12px;min-height:44px;font-weight:500}
+button:hover{border-color:var(--teal)}
+button.pri{background:var(--teal);color:var(--bg);border-color:var(--teal);font-weight:600}
+button.sym{font-family:"JetBrains Mono",monospace;min-width:44px;padding:6px 9px;font-size:17px}
+button:disabled{opacity:.45;cursor:default}
+.hint{font-size:14px;color:var(--mut)}
+.err{background:var(--rbg);color:var(--red);border-radius:8px;padding:10px 12px;font-size:15px}
+.err:empty{display:none}
+.formula{font-family:"JetBrains Mono",monospace;font-size:16px;line-height:2.1;overflow-x:auto;white-space:nowrap;padding:6px 2px}
+.formula sub{font-size:.72em}
+.f{border-radius:5px;padding:2px 3px;transition:background .2s}
+.f.done{color:var(--teal)}
+.f.on{background:var(--teal);color:var(--bg)}
+.f.bad{background:var(--rbg);color:var(--red)}
+pre.sql{margin:0;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font:14px/1.6 "JetBrains Mono",monospace;overflow-x:auto}
+pre.sql .f{padding:1px 2px}
+.kw{color:var(--teal);font-weight:600}
+.cm{color:var(--mut)}
+#tree{position:relative;min-height:160px}
+#tree svg{position:absolute;inset:0;width:100%;height:100%}
+#tree text{font:13px "JetBrains Mono",monospace;fill:var(--ink)}
+#tree .cnt{font:12px Inter,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.nd{cursor:pointer}
+.nd rect{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.nd.done rect{fill:var(--tbg);stroke:var(--teal)}
+.nd.on rect{fill:var(--teal);stroke:var(--teal)}
+#tree .nd.on text{fill:var(--bg)}
+.nd.bad rect{fill:var(--rbg);stroke:var(--red)}
+.nd circle{fill:var(--ink)}
+#tree .nd text.bn{fill:var(--bg);font:600 11px Inter,sans-serif}
+#tree .nd.on circle{fill:var(--bg)}
+#tree .nd.on text.bn{fill:var(--teal)}
+.edge{stroke:var(--line);stroke-width:2;fill:none}
+.edge.done{stroke:var(--teal)}
+.nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.nav .row button{min-width:48px}
+.stepno{font-weight:600}
+.clause{display:inline-block;background:var(--tbg);color:var(--teal);border-radius:6px;padding:2px 8px;font:600 13px "JetBrains Mono",monospace;white-space:nowrap}
+.flow{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.arrow{align-self:center;justify-self:center;color:var(--teal);font-size:26px;line-height:1}
+.scroll{overflow-x:auto}
+table.rel{border-collapse:collapse;font-size:14px;margin:4px 0;background:var(--bg)}
+table.rel caption{text-align:left;font-weight:600;font-size:14px;padding:0 0 4px;caption-side:top;color:var(--ink)}
+table.rel th,table.rel td{border:1px solid var(--line);padding:5px 9px;text-align:left;white-space:nowrap}
+table.rel th{background:var(--code);font-weight:600;font-family:"JetBrains Mono",monospace;font-size:13px}
+table.rel td.num{text-align:right;font-variant-numeric:tabular-nums}
+table.rel td.b{font-weight:700;text-align:center;padding:5px 6px;font-size:13px}
+tr.ok td{background:var(--tbg)}
+tr.ok td.b{color:var(--teal)}
+tr.no td{color:var(--mut);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--red) 60%,transparent)}
+tr.no td.b{color:var(--red);text-decoration:none}
+tr.unk td{background:var(--abg);color:var(--mut);text-decoration:line-through}
+tr.unk td.b{color:var(--amb);text-decoration:none}
+tr.pad td{background:var(--abg)}
+th.keep,td.keep{background:var(--tbg)!important;color:var(--ink)}
+th.drop,td.drop{color:var(--mut);opacity:.55}
+th.ren{background:var(--abg)!important}
+.nul{color:var(--amb);font-style:italic;font-family:"JetBrains Mono",monospace;font-size:12px}
+.empty{color:var(--mut);font-style:italic}
+.meta{font-size:14px;color:var(--mut);margin:2px 0 6px}
+.meta b{color:var(--ink)}
+.tip{border-left:4px solid var(--amb);background:var(--abg);padding:8px 12px;border-radius:0 8px 8px 0;font-size:15px;margin-top:10px}
+.good{border-left:4px solid var(--teal);background:var(--tbg);padding:8px 12px;border-radius:0 8px 8px 0;font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px;border:1px solid var(--line)}
+.schema{display:flex;flex-wrap:wrap;gap:6px}
+.schema button{font-family:"JetBrains Mono",monospace;font-size:13px;min-height:36px;padding:4px 9px}
+.schema button span{color:var(--mut)}
+details summary{cursor:pointer;font-weight:600;font-size:14px;padding:6px 0}
+.tables{display:flex;flex-wrap:wrap;gap:12px}
+.predict{display:grid;gap:8px;max-width:340px}
+.sec2{background:var(--panel);border-top:1px solid var(--line)}
+.cards{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}
+.order{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 18px;font-size:15px}
+.order div{border-radius:8px;padding:8px 10px;border:1px solid var(--line);background:var(--bg)}
+.order .h{border:0;background:none;padding:0;font-weight:600;color:var(--mut);font-size:14px}
+.order b{font-family:"JetBrains Mono",monospace}
+.o1{border-left:5px solid var(--teal)!important}.o2{border-left:5px solid var(--amb)!important}.o3{border-left:5px solid var(--red)!important}
+.chips{display:flex;flex-wrap:wrap;gap:8px;min-height:52px;padding:8px;border:1px dashed var(--line);border-radius:8px;background:var(--bg)}
+.chips button{font-family:"JetBrains Mono",monospace;font-size:14px}
+.chips .n{display:inline-block;background:var(--teal);color:var(--bg);border-radius:50%;width:20px;height:20px;font:600 12px/20px Inter,sans-serif;text-align:center;margin-right:6px}
+.bars{display:grid;gap:8px;margin:10px 0}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:14px}
+.bar .t{height:18px;background:var(--tbg);border-radius:4px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--teal)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+table.dict{border-collapse:collapse;width:100%;font-size:15px;background:var(--bg)}
+table.dict th,table.dict td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+table.dict td:first-child{font-family:"JetBrains Mono",monospace;white-space:nowrap}
+ol.rules{margin:0;padding-left:20px}
+ol.rules li{margin-bottom:6px}
+footer{font-size:14px;color:var(--mut)}
+@media(max-width:600px){table.rel{font-size:13px}table.rel th,table.rel td{padding:4px 6px}.order{font-size:14px}.bar{grid-template-columns:minmax(0,8em) minmax(0,1fr) 3em}}
+@media(prefers-reduced-motion:reduce){.f{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>Algebra relazionale passo per passo</h1>
+  <p>Scrivi un'espressione (o scegli un esempio delle slide): il laboratorio la scompone in un albero di operatori, la esegue <b>dall'interno verso l'esterno</b> e ti mostra la tabella prodotta a ogni passo, accanto alla query MySQL equivalente.</p>
+ </div>
+</header>
+
+<main>
+<section class="band" id="laboratorio">
+ <div class="wrap lab">
+  <div class="col">
+   <div class="card col">
+    <div class="g2">
+     <div><label for="ex">Esempio dalle slide</label><select id="ex"></select></div>
+     <div><label for="db">Database</label><select id="db"></select></div>
+    </div>
+    <div>
+     <label for="q">Espressione</label>
+     <div class="row" id="tools" aria-label="Inserisci operatore" style="margin:6px 0"></div>
+     <textarea id="q" spellcheck="false" aria-describedby="qh"></textarea>
+     <p class="hint" id="qh">Parametri tra quadre, relazioni tra tonde: <code>π[Nome](σ[Classe = '5A'](Studenti))</code>.</p>
+     <details class="hint"><summary style="font-weight:500">Sintassi completa</summary>Al posto dei simboli puoi scrivere <code>sigma pi rho join ljoin rjoin fjoin x union intersect minus</code>. <code>⋈[condizione]</code> è l'equi/theta join, <code>⋈</code> senza quadre il join naturale. Rinomina: <code>ρ[Nuovo ← Vecchio](R)</code> per un attributo, <code>ρ[S1](R)</code> per la relazione. Nelle condizioni: <code>= &lt;&gt; &lt; &gt; &lt;= &gt;= AND OR NOT LIKE IN BETWEEN IS NULL mod</code>, stringhe tra apici.</details>
+     <div class="row"><button class="pri" id="run">Esegui</button><span class="hint">oppure Ctrl + Invio</span></div>
+    </div>
+    <div class="err" id="perr" role="alert"></div>
+   </div>
+
+   <div class="card">
+    <h3>Formula</h3>
+    <div class="formula" id="formula"></div>
+    <h3 style="margin-top:10px">Albero di esecuzione</h3>
+    <p class="hint">I numeri sono l'ordine di esecuzione: prima le foglie (le tabelle), poi gli operatori, fino alla radice. Sui rami: le righe che salgono.</p>
+    <div id="tree"><svg aria-label="Albero degli operatori"></svg></div>
+   </div>
+
+   <div class="card">
+    <h3>Query MySQL equivalente</h3>
+    <pre class="sql" id="sql"></pre>
+    <p class="hint" style="margin-top:8px">La parte evidenziata è la clausola che corrisponde al passo corrente.</p>
+   </div>
+
+   <div class="card">
+    <h3>Tabelle del database</h3>
+    <p class="hint">Tocca un nome per inserirlo nell'espressione.</p>
+    <div class="schema" id="schema"></div>
+    <details><summary>Vedi i dati delle tabelle</summary><div class="tables" id="alltables"></div></details>
+   </div>
+  </div>
+
+  <div class="col side">
+   <div class="card col" id="stepcard">
+    <div class="nav">
+     <div class="stepno" id="stepno"></div>
+     <div class="row">
+      <button id="first" aria-label="Primo passo">⇤</button>
+      <button id="prev" aria-label="Passo precedente">←</button>
+      <button id="next" class="pri" aria-label="Passo successivo">→</button>
+      <button id="last" aria-label="Ultimo passo">⇥</button>
+     </div>
+    </div>
+    <label class="row" style="font-weight:500;gap:8px"><input type="checkbox" id="pred" style="width:20px;height:20px"> Modalità previsione: prima di vedere il risultato, indovina quante righe avrà</label>
+    <div id="step"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec2" id="ordine">
+ <div class="wrap">
+  <h2>La giusta gerarchia degli operatori</h2>
+  <p style="max-width:75ch">Un'espressione si valuta <b>dall'interno verso l'esterno</b>: prima si costruisce la relazione su cui lavorare (tabelle e join), poi si filtrano le righe (σ), infine si scelgono le colonne (π). SQL si scrive in un ordine diverso da quello in cui viene eseguito.</p>
+  <div class="cards">
+   <div class="card">
+    <h3>Si scrive così, si esegue così</h3>
+    <div class="order">
+     <div class="h">Come scrivi la query</div><div class="h">Come la esegue il DBMS</div>
+     <div class="o3"><b>SELECT</b> Nome, Materia</div><div class="o1">1 · <b>FROM … JOIN … ON</b><br>tabelle e ⋈: la relazione di partenza</div>
+     <div class="o1"><b>FROM</b> Studenti <b>JOIN</b> Esami <b>ON</b> …</div><div class="o2">2 · <b>WHERE</b><br>σ: tiene le righe in cui la condizione è vera</div>
+     <div class="o2"><b>WHERE</b> Classe = '5A'</div><div class="o3">3 · <b>SELECT</b><br>π: sceglie le colonne (con DISTINCT)</div>
+    </div>
+    <p class="hint" style="margin-top:10px"><code>π<sub>Nome, Materia</sub>(σ<sub>Classe = '5A'</sub>(Studenti ⋈ Esami))</code> si legge partendo dalla parentesi più interna: è lo stesso ordine della colonna di destra.</p>
+   </div>
+
+   <div class="card">
+    <h3>Metti in ordine le operazioni</h3>
+    <p id="otask" style="font-weight:600"></p>
+    <p class="hint">Tocca le operazioni nell'ordine in cui vengono eseguite.</p>
+    <div class="chips" id="opool"></div>
+    <p class="hint" style="margin:8px 0 4px">La tua sequenza</p>
+    <div class="chips" id="oans"></div>
+    <div class="row" style="margin-top:10px">
+     <button id="oundo">Annulla ultimo</button><button id="osol">Soluzione</button><button id="onext" class="pri">Prossimo esercizio</button><button id="oopen">Apri nel laboratorio</button>
+    </div>
+    <div id="ofb" style="margin-top:10px"></div>
+   </div>
+
+   <div class="card">
+    <h3>Stesso risultato, meno lavoro: anticipare σ</h3>
+    <p>Due espressioni <b>equivalenti</b> per «clienti di Roma e prodotti acquistati». L'ottimizzatore di MySQL sceglie la seconda, perché il join esamina meno combinazioni.</p>
+    <div id="push"></div>
+   </div>
+
+   <div class="card">
+    <h3>Regole di precedenza da ricordare</h3>
+    <ol class="rules">
+     <li><b>Le parentesi comandano</b>: si esegue sempre prima l'operatore più interno.</li>
+     <li><b>π per ultima</b>: se togli una colonna troppo presto, la σ che la usa non la trova più. <button id="wrong" style="min-height:36px;padding:3px 10px;margin-top:4px">Prova l'ordine sbagliato</button></li>
+     <li><b>σ si può anticipare</b> sotto un join se la condizione usa solo attributi di una tabella: il risultato non cambia.</li>
+     <li>Gli operatori binari (⋈ × ∪ ∩ −) senza parentesi si valutano <b>da sinistra a destra</b>; la differenza non è commutativa: R − S ≠ S − R.</li>
+     <li>Nelle condizioni <b>NOT</b> precede <b>AND</b>, che precede <b>OR</b>: usa le parentesi quando mescoli AND e OR.</li>
+     <li>Con <code>NULL</code> un confronto non è né vero né falso (<b>SCONOSCIUTO</b>): σ scarta la riga. Per cercarlo si usa <code>IS NULL</code>.</li>
+    </ol>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="dizionario">
+ <div class="wrap">
+  <h2>Dizionario: dall'algebra a MySQL</h2>
+  <div class="scroll">
+  <table class="dict">
+   <thead><tr><th>Algebra</th><th>Operatore</th><th>MySQL</th><th>Da ricordare</th></tr></thead>
+   <tbody>
+    <tr><td>σ[c](R)</td><td>Selezione</td><td><code>WHERE c</code></td><td>Filtra le righe; il grado non cambia.</td></tr>
+    <tr><td>π[A, B](R)</td><td>Proiezione</td><td><code>SELECT DISTINCT A, B</code></td><td>Senza DISTINCT SQL conserva i duplicati.</td></tr>
+    <tr><td>ρ[X ← A](R)</td><td>Rinomina</td><td><code>A AS X</code>, <code>R AS T</code></td><td>Serve per il self join.</td></tr>
+    <tr><td>R ∪ S, R ∩ S, R − S</td><td>Insiemistici</td><td><code>UNION</code>, <code>INTERSECT</code>, <code>EXCEPT</code></td><td>Stesso schema; INTERSECT ed EXCEPT da MySQL 8.0.31.</td></tr>
+    <tr><td>R × S</td><td>Prodotto cartesiano</td><td><code>CROSS JOIN</code></td><td>|R| · |S| righe.</td></tr>
+    <tr><td>R ⋈[θ] S</td><td>Theta / equi join</td><td><code>JOIN … ON θ</code></td><td>È σθ(R × S); le colonne della condizione restano entrambe.</td></tr>
+    <tr><td>R ⋈ S</td><td>Join naturale</td><td><code>NATURAL JOIN</code>, <code>USING (…)</code></td><td>Usa tutti gli attributi omonimi.</td></tr>
+    <tr><td>⟕ ⟖ ⟗</td><td>Outer join</td><td><code>LEFT JOIN</code>, <code>RIGHT JOIN</code></td><td>⟗ in MySQL: LEFT JOIN … UNION … RIGHT JOIN.</td></tr>
+   </tbody>
+  </table>
+  </div>
+  <footer style="margin-top:18px">Prof. Francesco Dicara · I.I.S.S. Galileo Galilei – Ostiglia (MN) · Dati di esempio delle slide «Il modello relazionale – Parte 3 e 4».</footer>
+ </div>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+class AErr extends Error{}
+const fail=m=>{throw new AErr(m)};
+
+/* ---------- dati delle slide ---------- */
+const DB={
+ base:{label:'Studenti, corsi, laboratori',tables:{
+  Studenti:{cols:['ID_Studente','Nome','Cognome','Corso'],rows:[[1,'Marco','Rossi','Informatica'],[2,'Laura','Bianchi','Matematica'],[3,'Sara','Verdi','Informatica']]},
+  Corsi:{cols:['ID_Corso','Nome_Corso','Docente'],rows:[[101,'Informatica','Prof. Neri'],[102,'Matematica','Prof.ssa Bianchi']]},
+  Robotica:{cols:['ID_Studente','Nome'],rows:[[1,'Marco'],[3,'Sara']]},
+  Teatro:{cols:['ID_Studente','Nome'],rows:[[2,'Laura'],[3,'Sara']]}}},
+ join:{label:'Join e outer join (con NULL)',tables:{
+  Studenti:{cols:['ID_Studente','Nome','ID_Corso'],rows:[[1,'Marco','C1'],[2,'Laura',null],[3,'Sara','C3']]},
+  Corsi:{cols:['ID_Corso','Docente'],rows:[['C1','Prof. Neri'],['C3','Prof.ssa Verdi']]},
+  Dipendenti:{cols:['ID_Dip','Nome','Cognome'],rows:[[1,'Marco','Rossi'],[2,'Laura','Bianchi'],[3,'Sara','Verdi']]},
+  Progetti:{cols:['ID_Progetto','Nome_Progetto','ID_Dip'],rows:[[101,'ProgettoAlpha',1],[102,'ProgettoBeta',2],[103,'ProgettoGamma',null]]}}},
+ esercizi:{label:'Esercizi: dipendenti, progetti, clienti, ordini',tables:{
+  Dipendenti:{cols:['ID_Dipendente','Nome','Cognome'],rows:[[1,'Marco','Rossi'],[2,'Laura','Bianchi'],[3,'Sara','Verdi'],[4,'Luca','Neri']]},
+  Progetti:{cols:['ID_Progetto','Nome_Progetto','ID_Dipendente'],rows:[[101,'ProgettoAlpha',1],[102,'ProgettoBeta',2],[103,'ProgettoGamma',3],[104,'ProgettoDelta',null]]},
+  Clienti:{cols:['ID_Cliente','Nome','Citta'],rows:[[1,'Anna','Roma'],[2,'Luca','Milano'],[3,'Maria','Torino'],[4,'Marco','Napoli']]},
+  Ordini:{cols:['ID_Ordine','Prodotto','ID_Cliente'],rows:[[101,'Laptop',1],[102,'Smartphone',2],[103,'Tablet',3],[104,'Monitor',null]]}}},
+ esami:{label:'Esercizi: studenti ed esami',tables:{
+  Studenti:{cols:['ID_Studente','Nome','Classe'],rows:[[1,'Marco','5A'],[2,'Anna','5B'],[3,'Luca','4A'],[4,'Sara','5A'],[5,'Maria','4B']]},
+  Esami:{cols:['ID_Esame','Materia','ID_Studente'],rows:[[101,'Matematica',1],[102,'Inglese',2],[103,'Fisica',1],[104,'Chimica',4],[105,'Storia',5]]}}},
+ docenti:{label:'Esercizi: docenti, corsi, studenti',tables:{
+  Docenti:{cols:['ID_Docente','Nome','Dipartimento'],rows:[[1,'Prof. Bianchi','Matematica'],[2,'Prof. Rossi','Fisica'],[3,'Prof. Verdi','Informatica']]},
+  Corsi:{cols:['ID_Corso','Nome_Corso','ID_Docente'],rows:[['C1','Analisi 1',1],['C2','Fisica 1',2],['C3','Programmazione',3],['C4','Basi di Dati',3]]},
+  Studenti:{cols:['ID_Studente','Nome','Classe','ID_Corso'],rows:[[1,'Giulia','4A','C2'],[2,'Luca','5B','C2'],[3,'Elisa','5A','C3'],[4,'Marco','5A','C4'],[5,'Anna','4B','C1']]}}}
+};
+const EX=[
+ ['esami',"Classe 5A: nomi e materie (join, σ, π)","π[Nome, Materia](σ[Classe = '5A'](Studenti ⋈[Studenti.ID_Studente = Esami.ID_Studente] Esami))"],
+ ['base',"σ – studenti di Informatica","σ[Corso = 'Informatica'](Studenti)"],
+ ['base',"π dopo σ – nomi degli studenti di Informatica","π[Nome](σ[Corso = 'Informatica'](Studenti))"],
+ ['base',"π elimina i duplicati","π[Corso](Studenti)"],
+ ['base',"ρ – rinominare un attributo","ρ[Studente ← Nome](π[Nome](Studenti))"],
+ ['base',"∪ – iscritti a Robotica o a Teatro","Robotica ∪ Teatro"],
+ ['base',"∩ – iscritti a Robotica e a Teatro","Robotica ∩ Teatro"],
+ ['base',"− – Robotica ma non Teatro","Robotica − Teatro"],
+ ['base',"Self join con ρ – coppie dello stesso corso","π[S1.Nome, S2.Nome](ρ[S1](Studenti) ⋈[S1.Corso = S2.Corso AND S1.ID_Studente < S2.ID_Studente] ρ[S2](Studenti))"],
+ ['join',"× – prodotto cartesiano","Studenti × Corsi"],
+ ['join',"⋈θ – equi join (σ applicata a ×)","Studenti ⋈[Studenti.ID_Corso = Corsi.ID_Corso] Corsi"],
+ ['join',"⋈ – join naturale","Studenti ⋈ Corsi"],
+ ['join',"⟕ – left outer join","Studenti ⟕[Studenti.ID_Corso = Corsi.ID_Corso] Corsi"],
+ ['join',"⟗ – full outer join","Dipendenti ⟗[Dipendenti.ID_Dip = Progetti.ID_Dip] Progetti"],
+ ['join',"Chi non ha progetti: differenza","π[ID_Dip](Dipendenti) − π[ID_Dip](Progetti)"],
+ ['join',"Chi non ha progetti: left join + IS NULL","π[Nome, Cognome](σ[ID_Progetto IS NULL](Dipendenti ⟕[Dipendenti.ID_Dip = Progetti.ID_Dip] Progetti))"],
+ ['esercizi',"Progetti senza dipendente (IS NULL)","σ[ID_Dipendente IS NULL](Progetti)"],
+ ['esercizi',"Equi join, σ e π: progetti oltre il 102","π[Nome_Progetto, Nome](σ[ID_Progetto > 102](Progetti ⋈[Progetti.ID_Dipendente = Dipendenti.ID_Dipendente] Dipendenti))"],
+ ['esercizi',"Join naturale e σ","σ[ID_Dipendente > 2](Progetti ⋈ Dipendenti)"],
+ ['esercizi',"Clienti di Roma e prodotti acquistati","π[Nome, Prodotto](σ[Citta = 'Roma'](Clienti ⋈[Clienti.ID_Cliente = Ordini.ID_Cliente] Ordini))"],
+ ['esami',"Condizione composta (AND, OR, mod)","π[Nome, Materia, Classe](σ[(Materia = 'Matematica' OR Materia = 'Fisica') AND (Classe = '5A' OR Classe = '4B') AND ID_Esame mod 2 = 1](Studenti ⋈[Studenti.ID_Studente = Esami.ID_Studente] Esami))"],
+ ['esami',"Classi quarte con LIKE","π[Nome, Materia, Classe](σ[ID_Esame > 102 AND Classe LIKE '4%'](Studenti ⋈[Studenti.ID_Studente = Esami.ID_Studente] Esami))"],
+ ['docenti',"Due join: studenti dei corsi di Fisica","π[Studenti.Nome](σ[Dipartimento = 'Fisica'](Studenti ⋈[Studenti.ID_Corso = Corsi.ID_Corso] (Corsi ⋈[Corsi.ID_Docente = Docenti.ID_Docente] Docenti)))"],
+ ['docenti',"Quinte nei corsi di Informatica","π[Studenti.Nome, Nome_Corso](σ[Classe LIKE '5%' AND Dipartimento = 'Informatica'](Studenti ⋈[Studenti.ID_Corso = Corsi.ID_Corso] (Corsi ⋈[Corsi.ID_Docente = Docenti.ID_Docente] Docenti)))"],
+ ['docenti',"Trappola: join naturale con «Nome» in comune","Studenti ⋈ (Corsi ⋈ Docenti)"],
+ ['esami',"Ordine sbagliato: π prima di σ","σ[Classe = '5A'](π[Nome, Materia](Studenti ⋈[Studenti.ID_Studente = Esami.ID_Studente] Esami))"]
+];
+const SYM={sel:'σ',proj:'π',ren:'ρ',theta:'⋈',nat:'⋈',join:'⋈',prod:'×',union:'∪',inter:'∩',diff:'−',left:'⟕',right:'⟖',full:'⟗',table:''};
+const NAME={table:'Relazione di partenza',sel:'Selezione σ',proj:'Proiezione π',ren:'Rinomina ρ',union:'Unione ∪',inter:'Intersezione ∩',diff:'Differenza −',prod:'Prodotto cartesiano ×',theta:'Join ⋈θ',nat:'Join naturale ⋈',left:'Left outer join ⟕',right:'Right outer join ⟖',full:'Full outer join ⟗'};
+const CLAUSE={table:'FROM',sel:'WHERE',proj:'SELECT DISTINCT',ren:'AS',union:'UNION',inter:'INTERSECT',diff:'EXCEPT',prod:'CROSS JOIN',theta:'JOIN … ON',nat:'NATURAL JOIN',left:'LEFT JOIN … ON',right:'RIGHT JOIN … ON',full:'LEFT JOIN … UNION … RIGHT JOIN'};
+const SETOP={union:1,inter:1,diff:1}, JOINISH={prod:1,theta:1,nat:1,left:1,right:1,full:1};
+
+/* ---------- condizioni ---------- */
+const KWS=['AND','OR','NOT','IS','NULL','LIKE','IN','MOD','BETWEEN','TRUE','FALSE'];
+function lexCond(s){const t=[];let i=0;
+ while(i<s.length){const c=s[i],rest=s.slice(i);let m;
+  if(/\s/.test(c)){i++;continue}
+  if(c==="'"||c==='"'){let j=i+1;while(j<s.length&&s[j]!==c)j++;if(j>=s.length)fail("Stringa non chiusa: manca l'apice finale");t.push({k:'str',v:s.slice(i+1,j)});i=j+1;continue}
+  if(m=rest.match(/^\d+(\.\d+)?/)){t.push({k:'num',v:+m[0]});i+=m[0].length;continue}
+  if(m=rest.match(/^(<>|!=|<=|>=|≠|≤|≥|=|<|>|\(|\)|,|\+|-|\*|\/|%|∧|∨|¬)/)){const v={'!=':'<>','≠':'<>','≤':'<=','≥':'>=','∧':'AND','∨':'OR','¬':'NOT'}[m[0]]||m[0];t.push({k:['AND','OR','NOT'].includes(v)?'kw':'op',v});i+=m[0].length;continue}
+  if(m=rest.match(/^[A-Za-z_À-ÿ][\wÀ-ÿ]*(\.[A-Za-z_À-ÿ][\wÀ-ÿ]*)?/)){const u=m[0].toUpperCase();t.push(KWS.includes(u)?{k:'kw',v:u}:{k:'id',v:m[0]});i+=m[0].length;continue}
+  fail(`Carattere non riconosciuto nella condizione: «${c}»`)}
+ return t}
+function parseCond(s){const t=lexCond(s);let p=0;
+ if(!t.length)fail('La condizione è vuota');
+ const kw=v=>t[p]&&t[p].k==='kw'&&t[p].v===v, op=v=>t[p]&&t[p].k==='op'&&t[p].v===v, need=(ok,m)=>{if(!ok)fail(m)};
+ const or=()=>{let l=and();while(kw('OR')){p++;l={k:'or',l,r:and()}}return l};
+ const and=()=>{let l=not();while(kw('AND')){p++;l={k:'and',l,r:not()}}return l};
+ const not=()=>{if(kw('NOT')){p++;return{k:'not',e:not()}}return cmp()};
+ const cmp=()=>{const l=add();
+  if(t[p]&&t[p].k==='op'&&['=','<>','<','>','<=','>='].includes(t[p].v)){const o=t[p++].v;return{k:'cmp',o,l,r:add()}}
+  if(kw('IS')){p++;let neg=false;if(kw('NOT')){p++;neg=true}need(kw('NULL'),'Dopo IS serve NULL (oppure IS NOT NULL)');p++;return{k:'isnull',neg,e:l}}
+  let neg=false;if(kw('NOT')&&t[p+1]&&['LIKE','IN','BETWEEN'].includes(t[p+1].v)){p++;neg=true}
+  if(kw('LIKE')){p++;need(t[p]&&t[p].k==='str',"Dopo LIKE serve un modello tra apici, es. '4%'");return{k:'like',neg,e:l,pat:t[p++].v}}
+  if(kw('IN')){p++;need(op('('),'Dopo IN serve una lista tra parentesi');p++;const list=[add()];while(op(',')){p++;list.push(add())}need(op(')'),'Manca la parentesi chiusa della lista IN');p++;return{k:'in',neg,e:l,list}}
+  if(kw('BETWEEN')){p++;const a=add();need(kw('AND'),'BETWEEN richiede AND');p++;return{k:'between',neg,e:l,a,b:add()}}
+  return l};
+ const add=()=>{let l=mul();while(op('+')||op('-')){const o=t[p++].v;l={k:'ar',o,l,r:mul()}}return l};
+ const mul=()=>{let l=atom();while(op('*')||op('/')||op('%')||kw('MOD')){const o=t[p].v==='MOD'?'%':t[p].v;p++;l={k:'ar',o,l,r:atom()}}return l};
+ const atom=()=>{const x=t[p];need(x,'La condizione è incompleta');
+  if(x.k==='num'||x.k==='str'){p++;return{k:'lit',v:x.v,s:x.k==='str'}}
+  if(kw('NULL')){p++;return{k:'lit',v:null}}
+  if(kw('TRUE')||kw('FALSE')){p++;return{k:'lit',v:x.v==='TRUE'}}
+  if(x.k==='id'){p++;return{k:'id',v:x.v}}
+  if(op('(')){p++;const e=or();need(op(')'),'Manca una parentesi chiusa nella condizione');p++;return{k:'par',e}}
+  fail(`Nella condizione non mi aspettavo «${x.v}»`)};
+ const e=or();need(p===t.length,`Nella condizione c'è qualcosa in più: «${t[p]&&t[p].v}»`);return e}
+function condText(e,sql){const A=sql?{and:'AND',or:'OR',not:'NOT ','<>':'<>','<=':'<=','>=':'>=',mod:'%'}:{and:'∧',or:'∨',not:'¬','<>':'≠','<=':'≤','>=':'≥',mod:'mod'};
+ const f=e=>{switch(e.k){
+  case 'lit':return e.v===null?'NULL':e.s?`'${e.v}'`:String(e.v);
+  case 'id':return e.v;
+  case 'par':return `(${f(e.e)})`;
+  case 'and':return `${f(e.l)} ${A.and} ${f(e.r)}`;
+  case 'or':return `${f(e.l)} ${A.or} ${f(e.r)}`;
+  case 'not':return `${A.not}${f(e.e)}`;
+  case 'cmp':return `${f(e.l)} ${A[e.o]||e.o} ${f(e.r)}`;
+  case 'ar':return `${f(e.l)} ${e.o==='%'?A.mod:e.o} ${f(e.r)}`;
+  case 'isnull':return `${f(e.e)} IS ${e.neg?'NOT ':''}NULL`;
+  case 'like':return `${f(e.e)} ${e.neg?'NOT ':''}LIKE '${e.pat}'`;
+  case 'in':return `${f(e.e)} ${e.neg?'NOT ':''}IN (${e.list.map(f).join(', ')})`;
+  case 'between':return `${f(e.e)} ${e.neg?'NOT ':''}BETWEEN ${f(e.a)} AND ${f(e.b)}`}};
+ return f(e)}
+
+/* ---------- motore ---------- */
+const low=v=>typeof v==='string'?v.toLowerCase():v;
+const key=r=>JSON.stringify(r.map(low));
+function labels(rel){const c={};rel.cols.forEach(x=>{const k=x.n.toLowerCase();c[k]=(c[k]||0)+1});return rel.cols.map(x=>c[x.n.toLowerCase()]>1&&x.t?`${x.t}.${x.n}`:x.n)}
+function idx(rel,ref){const parts=ref.split('.');const t=parts.length>1?parts[0].toLowerCase():null,n=parts[parts.length-1].toLowerCase();
+ const m=[];rel.cols.forEach((c,i)=>{if(c.n.toLowerCase()===n&&(!t||(c.t&&c.t.toLowerCase()===t)))m.push(i)});
+ if(!m.length)fail(`L'attributo «${ref}» non esiste in questa relazione. Attributi disponibili: ${labels(rel).join(', ')}.`);
+ if(m.length>1)fail(`L'attributo «${ref}» è ambiguo: compare ${m.length} volte (${m.map(i=>rel.cols[i].t+'.'+rel.cols[i].n).join(', ')}). Qualificalo con il nome della tabella, es. ${rel.cols[m[0]].t}.${rel.cols[m[0]].n}.`);
+ return m[0]}
+function bind(e,rel){if(!e||typeof e!=='object')return;if(e.k==='id'){e.i=idx(rel,e.v);return}for(const k of ['l','r','e','a','b'])if(e[k])bind(e[k],rel);if(e.list)e.list.forEach(x=>bind(x,rel))}
+const bool=v=>v===null?null:!!v;
+function coerce(a,b){if(typeof a==='number'&&typeof b==='string'&&b.trim()!==''&&!isNaN(b))return[a,+b];if(typeof b==='number'&&typeof a==='string'&&a.trim()!==''&&!isNaN(a))return[+a,b];return[low(a),low(b)]}
+const eq=(a,b)=>{const[x,y]=coerce(a,b);return x===y};
+function ev(e,r){switch(e.k){
+ case 'lit':return e.v;
+ case 'id':return r[e.i];
+ case 'par':return ev(e.e,r);
+ case 'and':{const a=bool(ev(e.l,r));if(a===false)return false;const b=bool(ev(e.r,r));if(b===false)return false;return a===null||b===null?null:true}
+ case 'or':{const a=bool(ev(e.l,r));if(a===true)return true;const b=bool(ev(e.r,r));if(b===true)return true;return a===null||b===null?null:false}
+ case 'not':{const a=bool(ev(e.e,r));return a===null?null:!a}
+ case 'cmp':{const a=ev(e.l,r),b=ev(e.r,r);if(a===null||b===null)return null;const[x,y]=coerce(a,b);
+  return{'=':x===y,'<>':x!==y,'<':x<y,'>':x>y,'<=':x<=y,'>=':x>=y}[e.o]}
+ case 'ar':{const a=ev(e.l,r),b=ev(e.r,r);if(a===null||b===null)return null;const x=+a,y=+b;return{'+':x+y,'-':x-y,'*':x*y,'/':x/y,'%':x%y}[e.o]}
+ case 'isnull':{const v=ev(e.e,r)===null;return e.neg?!v:v}
+ case 'like':{const v=ev(e.e,r);if(v===null)return null;const re=new RegExp('^'+e.pat.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/%/g,'.*').replace(/_/g,'.')+'$','i');const m=re.test(String(v));return e.neg?!m:m}
+ case 'in':{const v=ev(e.e,r);if(v===null)return null;let unk=false;for(const x of e.list){const w=ev(x,r);if(w===null){unk=true;continue}if(eq(v,w))return!e.neg}return unk?null:e.neg}
+ case 'between':{const v=ev(e.e,r),a=ev(e.a,r),b=ev(e.b,r);if(v===null||a===null||b===null)return null;const[x,lo]=coerce(v,a),[,hi]=coerce(v,b);const m=x>=lo&&x<=hi;return e.neg?!m:m}}}
+const hasNullCmp=e=>!!e&&typeof e==='object'&&((e.k==='cmp'&&((e.l.k==='lit'&&e.l.v===null)||(e.r.k==='lit'&&e.r.v===null)))||['l','r','e'].some(k=>hasNullCmp(e[k])));
+
+/* ---------- parser dell'espressione ---------- */
+let NID=0;
+function lexRel(s){const t=[];let i=0;
+ while(i<s.length){const c=s[i];
+  if(/\s/.test(c)){i++;continue}
+  if(c==='('||c===')'){t.push({k:c});i++;continue}
+  if(c==='['){let j=i+1,d=1,q=null;for(;j<s.length;j++){const ch=s[j];if(q){if(ch===q)q=null}else if(ch==="'"||ch==='"')q=ch;else if(ch==='[')d++;else if(ch===']'&&!--d)break}
+   if(j>=s.length)fail('Manca la parentesi quadra di chiusura ]');t.push({k:'par',v:s.slice(i+1,j).trim()});i=j+1;continue}
+  if(c===']')fail('C\'è una parentesi quadra ] senza la sua apertura [');
+  const sym={'σ':'sel','π':'proj','ρ':'ren','⋈':'join','⨝':'join','×':'prod','∪':'union','∩':'inter','−':'diff','-':'diff','⟕':'left','⟖':'right','⟗':'full'}[c];
+  if(sym){t.push({k:'op',v:sym});i++;continue}
+  const m=s.slice(i).match(/^[A-Za-z_À-ÿ][\wÀ-ÿ]*/);
+  if(m){const w={sigma:'sel',pi:'proj',rho:'ren',join:'join',x:'prod',times:'prod',cross:'prod',union:'union',intersect:'inter',minus:'diff',except:'diff',ljoin:'left',rjoin:'right',fjoin:'full'}[m[0].toLowerCase()];
+   t.push(w?{k:'op',v:w}:{k:'name',v:m[0]});i+=m[0].length;continue}
+  fail(`Simbolo non riconosciuto: «${c}»`)}
+ return t}
+function mk(op,par,kids){const n={id:++NID,op,par,kids};
+ try{
+  if(['sel','theta','left','right','full'].includes(op))n.cond=parseCond(par);
+  if(op==='proj'){n.attrs=par.split(',').map(s=>s.trim()).filter(Boolean);if(!n.attrs.length)fail('π richiede almeno un attributo')}
+  if(op==='ren'){const parts=par.split(',').map(s=>s.trim()).filter(Boolean);
+   if(parts.length===1&&!/←|<-/.test(parts[0])){if(!/^[A-Za-z_À-ÿ][\wÀ-ÿ]*$/.test(parts[0]))fail('Per rinominare una relazione scrivi ρ[NuovoNome](R)');n.relName=parts[0]}
+   else n.ren=parts.map(p=>{const m=p.match(/^(.+?)\s*(?:←|<-)\s*(.+)$/);if(!m)fail(`Nella rinomina scrivi «Nuovo ← Vecchio»: non capisco «${p}»`);return{to:m[1].trim(),from:m[2].trim()}})}
+ }catch(e){if(e instanceof AErr)fail(`In ${SYM[op]}[${par}]: ${e.message}`);throw e}
+ return n}
+function parseRel(s,db){const t=lexRel(s);let p=0;if(!t.length)fail('Scrivi un\'espressione, per esempio σ[Classe = \'5A\'](Studenti)');
+ const need=(ok,m)=>{if(!ok)fail(m)};
+ const BIN={join:1,prod:1,union:1,inter:1,diff:1,left:1,right:1,full:1};
+ const expr=()=>{let l=term();
+  while(t[p]&&t[p].k==='op'&&BIN[t[p].v]){const o=t[p++].v;let par=null;if(t[p]&&t[p].k==='par')par=t[p++].v;
+   let op=o;if(o==='join')op=par===null?'nat':'theta';
+   if(['left','right','full'].includes(o))need(par!==null,`${SYM[o]} richiede la condizione tra quadre, es. ${SYM[o]}[A.id = B.id]`);
+   if(['prod','union','inter','diff'].includes(o))need(par===null,`${SYM[o]} non ha parametri tra quadre`);
+   l=mk(op,par,[l,term()])}
+  return l};
+ const term=()=>{const x=t[p];need(x,"L'espressione è incompleta: manca una relazione dopo l'ultimo operatore");
+  if(x.k==='op'&&['sel','proj','ren'].includes(x.v)){p++;
+   need(t[p]&&t[p].k==='par',`Dopo ${SYM[x.v]} servono i parametri tra quadre, es. ${x.v==='sel'?"σ[Classe = '5A'](Studenti)":x.v==='proj'?'π[Nome, Cognome](Studenti)':'ρ[Studente ← Nome](Studenti)'}`);
+   const par=t[p++].v;need(t[p]&&t[p].k==='(',`Dopo ${SYM[x.v]}[${par}] la relazione va tra parentesi tonde: ${SYM[x.v]}[${par}]( … )`);p++;
+   const e=expr();need(t[p]&&t[p].k===')','Manca una parentesi tonda di chiusura )');p++;return mk(x.v,par,[e])}
+  if(x.k==='('){p++;const e=expr();need(t[p]&&t[p].k===')','Manca una parentesi tonda di chiusura )');p++;return e}
+  if(x.k==='name'){p++;const nm=Object.keys(db.tables).find(k=>k.toLowerCase()===x.v.toLowerCase());need(nm,`La tabella «${x.v}» non esiste in questo database. Tabelle: ${Object.keys(db.tables).join(', ')}.`);return mk('table',nm,[])}
+  if(x.k==='par')fail('Parametri tra quadre senza operatore: scrivi σ[…], π[…], ρ[…] o ⋈[…]');
+  fail(`Non mi aspettavo «${x.k==='op'?SYM[x.v]:x.k}» in questa posizione`)};
+ const e=expr();need(p===t.length,`C'è qualcosa in più alla fine (${t[p]&&(t[p].k==='op'?SYM[t[p].v]:t[p].v||t[p].k)}): forse manca un operatore o una parentesi?`);return e}
+
+function compat(A,B,op){if(A.cols.length!==B.cols.length)fail(`${SYM[op]} richiede due relazioni con lo stesso schema: la prima ha grado ${A.cols.length}, la seconda ${B.cols.length}. Usa π per tenere gli stessi attributi.`);
+ const a=A.cols.map(c=>c.n.toLowerCase()),b=B.cols.map(c=>c.n.toLowerCase());if(a.some((x,i)=>x!==b[i]))fail(`${SYM[op]} richiede gli stessi attributi: (${labels(A).join(', ')}) e (${labels(B).join(', ')}) non coincidono. Usa π o ρ.`)}
+function apply(n,[A,B],db){switch(n.op){
+ case 'table':{const tb=db.tables[n.par];return{out:{cols:tb.cols.map(c=>({t:n.par,n:c})),rows:tb.rows.map(r=>r.slice())}}}
+ case 'sel':{bind(n.cond,A);const v=A.rows.map(r=>bool(ev(n.cond,r)));return{out:{cols:A.cols,rows:A.rows.filter((r,i)=>v[i]===true)},v}}
+ case 'proj':{const ix=n.attrs.map(a=>idx(A,a)),seen=new Set(),dup=[],rows=[];A.rows.forEach(r=>{const pr=ix.map(i=>r[i]),k=key(pr);if(seen.has(k))dup.push(true);else{seen.add(k);dup.push(false);rows.push(pr)}});return{out:{cols:ix.map(i=>A.cols[i]),rows},ix,dup}}
+ case 'ren':{if(n.relName)return{out:{cols:A.cols.map(c=>({t:n.relName,n:c.n})),rows:A.rows},changed:A.cols.map((c,i)=>i)};
+  const cols=A.cols.map(c=>({...c})),changed=[];for(const{from,to}of n.ren){const i=idx(A,from);cols[i]={t:cols[i].t,n:to};changed.push(i)}return{out:{cols,rows:A.rows},changed}}
+ case 'union':case 'inter':case 'diff':{compat(A,B,n.op);const kB=new Set(B.rows.map(key)),kA=new Set(A.rows.map(key)),seen=new Set(),rows=[];const add=r=>{const k=key(r);if(!seen.has(k)){seen.add(k);rows.push(r)}};
+  if(n.op==='union'){A.rows.forEach(add);B.rows.forEach(add)}else if(n.op==='inter')A.rows.filter(r=>kB.has(key(r))).forEach(add);else A.rows.filter(r=>!kB.has(key(r))).forEach(add);
+  return{out:{cols:A.cols.map(c=>({t:null,n:c.n})),rows},inB:A.rows.map(r=>kB.has(key(r))),inA:B.rows.map(r=>kA.has(key(r)))}}
+ case 'prod':{const rows=[];A.rows.forEach(a=>B.rows.forEach(b=>rows.push([...a,...b])));return{out:{cols:[...A.cols,...B.cols],rows}}}
+ case 'theta':{const cols=[...A.cols,...B.cols];bind(n.cond,{cols});const combos=[],rows=[];A.rows.forEach(a=>B.rows.forEach(b=>{const r=[...a,...b],m=bool(ev(n.cond,r));combos.push({r,m});if(m===true)rows.push(r)}));return{out:{cols,rows},combos,pcols:cols}}
+ case 'nat':{const common=[];A.cols.forEach((c,i)=>B.cols.forEach((d,j)=>{if(c.n.toLowerCase()===d.n.toLowerCase())common.push([i,j])}));
+  const keepB=B.cols.map((d,j)=>!common.some(x=>x[1]===j)),cols=[...A.cols,...B.cols.filter((d,j)=>keepB[j])],combos=[],rows=[];
+  A.rows.forEach(a=>B.rows.forEach(b=>{let m=true;for(const[i,j]of common){if(a[i]===null||b[j]===null){m=null;break}if(!eq(a[i],b[j])){m=false;break}}combos.push({r:[...a,...b],m});if(m===true)rows.push([...a,...b.filter((v,j)=>keepB[j])])}));
+  return{out:{cols,rows},combos,pcols:[...A.cols,...B.cols],common:common.map(([i])=>A.cols[i].n)}}
+ case 'left':case 'right':case 'full':{const cols=[...A.cols,...B.cols];bind(n.cond,{cols});const rows=[],tag=[],mA=A.rows.map(()=>false),mB=B.rows.map(()=>false);
+  A.rows.forEach((a,i)=>B.rows.forEach((b,j)=>{const r=[...a,...b];if(bool(ev(n.cond,r))===true){rows.push(r);tag.push('m');mA[i]=mB[j]=true}}));
+  if(n.op!=='right')A.rows.forEach((a,i)=>{if(!mA[i]){rows.push([...a,...B.cols.map(()=>null)]);tag.push('L')}});
+  if(n.op!=='left')B.rows.forEach((b,j)=>{if(!mB[j]){rows.push([...A.cols.map(()=>null),...b]);tag.push('R')}});
+  return{out:{cols,rows},tag}}}}
+function evalTree(root,db){const steps=[];let error=null;
+ const go=n=>{n.kids.forEach(go);const ins=n.kids.map(k=>k.res);n.step=steps.length;
+  try{const r=apply(n,ins,db);n.res=r.out;steps.push({n,ins,...r})}catch(e){if(!(e instanceof AErr))throw e;n.err=e.message;steps.push({n,ins,err:e.message});throw e}};
+ try{go(root)}catch(e){if(!(e instanceof AErr))throw e;error=e.message}
+ return{steps,error}}
+
+/* ---------- formula e SQL ---------- */
+const sp=(n,h)=>`<span class="f" data-n="${n.id}">${h}</span>`;
+function parText(n){if(n.cond)return condText(n.cond,false);if(n.op==='proj')return n.attrs.join(', ');if(n.op==='ren')return n.relName||n.ren.map(r=>`${r.to} ← ${r.from}`).join(', ');return''}
+function fml(n){if(n.op==='table')return sp(n,esc(n.par));
+ if(n.kids.length===1)return `${sp(n,`${SYM[n.op]}<sub>${esc(parText(n))}</sub>`)}(${fml(n.kids[0])})`;
+ const w=k=>k.kids.length===2?`(${fml(k)})`:fml(k);
+ return `${w(n.kids[0])} ${sp(n,SYM[n.op]+(n.cond?`<sub>${esc(parText(n))}</sub>`:''))} ${w(n.kids[1])}`}
+const K=w=>`<span class="kw">${w}</span>`;
+const ind=s=>s.split('\n').map(l=>'  '+l).join('\n');
+function sqlSel(n){let ren=null,proj=null,sels=[],cur=n;
+ if(cur.op==='ren'&&!cur.relName){ren=cur;cur=cur.kids[0]}
+ if(cur.op==='proj'){proj=cur;cur=cur.kids[0]}
+ while(cur.op==='sel'){sels.unshift(cur);cur=cur.kids[0]}
+ if(!ren&&!proj&&!sels.length&&SETOP[cur.op])return `${side(cur.kids[0])}\n${sp(cur,K({union:'UNION',inter:'INTERSECT',diff:'EXCEPT'}[cur.op]))}\n${side(cur.kids[1])}`;
+ const as=a=>{if(!ren)return esc(a);const r=ren.ren.find(x=>x.from.toLowerCase()===a.toLowerCase()||x.from.toLowerCase()===a.split('.').pop().toLowerCase());return esc(a)+(r?` ${sp(ren,K('AS')+' '+esc(r.to))}`:'')};
+ let list='*';
+ if(proj)list=sp(proj,K('DISTINCT')+' '+proj.attrs.map(as).join(', '));
+ else if(ren&&ren.kids[0].res)list=labels(ren.kids[0].res).map(as).join(', ');
+ let out=`${K('SELECT')} ${list}\n${K('FROM')} ${from(cur)}`;
+ if(sels.length)out+=`\n${K('WHERE')} `+sels.map(s=>{const t=condText(s.cond,true);return sp(s,esc(sels.length>1&&s.cond.k==='or'?`(${t})`:t))}).join(`\n  ${K('AND')} `);
+ return out}
+function side(n){return n.op==='table'?`${K('SELECT')} * ${K('FROM')} ${sp(n,esc(n.par))}`:SETOP[n.op]?`(${sqlSel(n)})`:sqlSel(n)}
+function from(n){const R=k=>JOINISH[k.op]?`(${from(k).replace(/\n/g,'\n  ')})`:from(k);const[L,Rt]=n.kids;
+ switch(n.op){
+  case 'table':return sp(n,esc(n.par));
+  case 'ren':if(n.relName)return n.kids[0].op==='table'?`${sp(n.kids[0],esc(n.kids[0].par))} ${sp(n,K('AS')+' '+esc(n.relName))}`:`(\n${ind(sqlSel(n.kids[0]))}\n) ${sp(n,K('AS')+' '+esc(n.relName))}`;break;
+  case 'prod':return `${from(L)} ${sp(n,K('CROSS JOIN'))} ${R(Rt)}`;
+  case 'theta':return `${from(L)}\n  ${sp(n,K('JOIN'))} ${R(Rt)} ${sp(n,K('ON')+' '+esc(condText(n.cond,true)))}`;
+  case 'nat':return `${from(L)}\n  ${sp(n,K('NATURAL JOIN'))} ${R(Rt)}`;
+  case 'left':case 'right':case 'full':return `${from(L)}\n  ${sp(n,K({left:'LEFT JOIN',right:'RIGHT JOIN',full:'FULL OUTER JOIN'}[n.op]))} ${R(Rt)} ${sp(n,K('ON')+' '+esc(condText(n.cond,true)))}`}
+ return `(\n${ind(sqlSel(n))}\n) ${K('AS')} T${n.id}`}
+function toSQL(root){let s=sqlSel(root)+';';const all=[];(function w(n){all.push(n.op);n.kids.forEach(w)})(root);
+ if(all.includes('full'))s+=`\n<span class="cm">-- MySQL non supporta FULL OUTER JOIN:\n-- si scrive LEFT JOIN … UNION … RIGHT JOIN</span>`;
+ if(all.includes('inter')||all.includes('diff'))s+=`\n<span class="cm">-- INTERSECT ed EXCEPT: da MySQL 8.0.31</span>`;
+ if(root.op==='sel'&&root.kids[0].op==='proj')s+=`\n<span class="cm">-- anche MySQL risponde: Unknown column</span>`;
+ return s}
+
+/* ---------- stato e interfaccia ---------- */
+const S={db:'esami',root:null,steps:[],error:null,cur:0,predict:false,rev:new Set(),guess:{}};
+function tbl(rel,o={}){const labs=labels(rel),bc=o.badge?'<th></th>':'';
+ const body=rel.rows.length?rel.rows.map((r,i)=>`<tr class="${o.rc?o.rc(i):''}">${o.badge?`<td class="b">${o.badge(i)}</td>`:''}${r.map((v,j)=>`<td class="${o.cc?o.cc(j):''}${typeof v==='number'?' num':''}">${v===null?'<span class="nul">NULL</span>':esc(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${labs.length+(o.badge?1:0)}" class="empty">relazione vuota: 0 righe</td></tr>`;
+ return `<div class="scroll"><table class="rel">${o.cap?`<caption>${o.cap}</caption>`:''}<thead><tr>${bc}${labs.map((l,j)=>`<th class="${o.cc?o.cc(j):''}">${esc(l)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`}
+const meta=rel=>`<p class="meta">grado <b>${rel.cols.length}</b> · cardinalità <b>${rel.rows.length}</b></p>`;
+const who=n=>n.op==='table'?n.par:`il risultato del passo ${n.step+1}`;
+const di=n=>n.op==='table'?`di ${n.par}`:`del risultato del passo ${n.step+1}`;
+const BADGE={true:'✓',false:'✗',null:'?'},RC={true:'ok',false:'no',null:'unk'};
+
+function stepView(st){const n=st.n,A=st.ins[0],B=st.ins[1];let txt='',inp='',tip='',leg='';
+ const out=st.out;
+ if(st.err)return `<h3>${NAME[n.op]}</h3><div class="err">${esc(st.err)}</div>${n.op==='sel'||n.op==='proj'?'<div class="tip">Ricorda: la π va applicata per ultima. Se una colonna serve a σ o a un join, non toglierla prima.</div>':''}${A?tbl(A,{cap:'Relazione in ingresso'}):''}`;
+ switch(n.op){
+  case 'table':txt=`Si legge la tabella <b>${esc(n.par)}</b> così com'è. È una foglia dell'albero: in SQL compare nella clausola FROM.`;break;
+  case 'sel':{const k=out.rows.length,u=st.v.filter(v=>v===null).length;
+   txt=`Per ogni riga ${esc(di(n.kids[0]))} si valuta <code>${esc(condText(n.cond,false))}</code>. Restano le <b>${k}</b> righe su ${A.rows.length} in cui la condizione è <b>vera</b>. Lo schema non cambia: grado ${A.cols.length}.`+(u?` ${u} righe hanno esito <b>sconosciuto</b> (confronto con NULL) e vengono scartate.`:'');
+   inp=tbl(A,{cap:'Ingresso: ogni riga viene valutata',badge:i=>BADGE[st.v[i]],rc:i=>RC[st.v[i]]});leg='<i style="background:var(--tbg)"></i>vera, resta <i style="background:var(--rbg)"></i>falsa, scartata'+(u?' <i style="background:var(--abg)"></i>sconosciuta, scartata':'');
+   if(hasNullCmp(n.cond))tip='Un confronto con <code>= NULL</code> non è mai vero: per cercare i valori mancanti usa <code>IS NULL</code>.';break}
+  case 'proj':{const d=st.dup.filter(Boolean).length,keep=new Set(st.ix);
+   txt=`Si tengono solo le colonne <code>${esc(n.attrs.join(', '))}</code>: il grado passa da ${A.cols.length} a ${out.cols.length}.`+(d?` <b>${d}</b> righe, dopo il taglio, sono identiche a una precedente e vengono eliminate: in algebra una relazione non ha duplicati, in SQL serve <code>DISTINCT</code>.`:' Nessuna riga diventa duplicata.');
+   inp=tbl(A,{cap:'Ingresso: colonne tenute evidenziate',cc:j=>keep.has(j)?'keep':'drop',badge:d?i=>st.dup[i]?'dup':'':null,rc:i=>st.dup[i]?'no':''});break}
+  case 'ren':{const ch=new Set(st.changed);txt=n.relName?`La relazione prende il nome <b>${esc(n.relName)}</b>: ora i suoi attributi si scrivono ${esc(n.relName)}.Attributo. Righe e valori non cambiano.`:`Cambia solo il nome di ${n.ren.map(r=>`<code>${esc(r.from)}</code> in <code>${esc(r.to)}</code>`).join(', ')}. Righe e valori restano uguali.`;
+   inp=tbl(A,{cap:'Prima della rinomina',cc:j=>ch.has(j)?'ren':''});break}
+  case 'union':case 'inter':case 'diff':{
+   const Ab=i=>n.op==='union'?'':st.inB[i]?(n.op==='inter'?'✓':'✗'):(n.op==='inter'?'✗':'✓'),Ar=i=>n.op==='union'?'':(st.inB[i]===(n.op==='inter')?'ok':'no');
+   txt={union:`Righe presenti in almeno una delle due relazioni. Le righe uguali compaiono una volta sola: ${A.rows.length} + ${B.rows.length} righe in ingresso, ${out.rows.length} in uscita.`,inter:`Restano le righe presenti in <b>entrambe</b> le relazioni.`,diff:`Restano le righe di sinistra che <b>non</b> compaiono a destra. Attenzione: R − S è diverso da S − R.`}[n.op]+' Le due relazioni devono avere lo stesso schema.';
+   inp=tbl(A,{cap:`Sinistra: ${esc(who(n.kids[0]))}`,badge:n.op==='union'?null:Ab,rc:Ar})+tbl(B,{cap:`Destra: ${esc(who(n.kids[1]))}`,badge:n.op==='union'?null:(i=>st.inA[i]?'↔':''),rc:i=>n.op==='union'?'':st.inA[i]?'ok':''});
+   if(n.op!=='union')leg='↔ = riga presente anche nell\'altra relazione';break}
+  case 'prod':txt=`Ogni riga ${esc(di(n.kids[0]))} viene accoppiata con ogni riga ${esc(di(n.kids[1]))}: ${A.rows.length} · ${B.rows.length} = <b>${out.rows.length}</b> righe, grado ${A.cols.length} + ${B.cols.length} = ${out.cols.length}. Quasi tutte le combinazioni non hanno senso: per questo serve la condizione del join.`;break;
+  case 'theta':case 'nat':{const k=out.rows.length,tot=st.combos.length,u=st.combos.filter(c=>c.m===null).length;const pr={cols:st.pcols,rows:st.combos.map(c=>c.r)};
+   txt=n.op==='theta'?`Il join equivale a <b>σ applicata al prodotto cartesiano</b>: delle ${A.rows.length} · ${B.rows.length} = ${tot} combinazioni restano le <b>${k}</b> che soddisfano <code>${esc(condText(n.cond,false))}</code>. Le colonne usate nella condizione restano entrambe: grado ${out.cols.length}.`
+    :st.common.length?`Condizione implicita: uguaglianza su <b>tutti</b> gli attributi con lo stesso nome (<code>${esc(st.common.join(', '))}</code>). Delle ${tot} combinazioni ne restano <b>${k}</b>; gli attributi comuni compaiono una volta sola: grado ${A.cols.length} + ${B.cols.length} − ${st.common.length} = ${out.cols.length}.`
+    :`Le due relazioni non hanno attributi con lo stesso nome: il join naturale diventa un <b>prodotto cartesiano</b> (${tot} righe).`;
+   if(n.op==='nat'&&st.common.length>1)tip=`Trappola: gli attributi in comune sono ${st.common.length} (${esc(st.common.join(', '))}). Il join naturale li usa tutti, anche quelli che hanno lo stesso nome per caso. Meglio un equi join con la condizione scritta.`;
+   if(u)tip+=(tip?' ':'')+'Le combinazioni con NULL nella chiave danno esito sconosciuto: NULL non è uguale a nessun valore, quindi non trovano corrispondenza.';
+   inp=tot<=60?tbl(pr,{cap:`Prodotto cartesiano ${esc(who(n.kids[0]))} × ${esc(who(n.kids[1]))}: ${tot} combinazioni`,badge:i=>BADGE[st.combos[i].m],rc:i=>RC[st.combos[i].m]}):`<p class="hint">Il prodotto cartesiano ha ${tot} combinazioni: qui mostriamo solo il risultato.</p>`;
+   leg='<i style="background:var(--tbg)"></i>la combinazione soddisfa la condizione <i style="background:var(--rbg)"></i>scartata';break}
+  case 'left':case 'right':case 'full':{const m=st.tag.filter(t=>t==='m').length,l=st.tag.filter(t=>t==='L').length,r=st.tag.filter(t=>t==='R').length;
+   txt=`Prima si fa il join normale con <code>${esc(condText(n.cond,false))}</code> (${m} righe abbinate). Poi si aggiungono ${n.op!=='right'?`le <b>${l}</b> righe di sinistra senza corrispondenza`:''}${n.op==='full'?' e ':''}${n.op!=='left'?`le <b>${r}</b> righe di destra senza corrispondenza`:''}, completate con NULL.`;
+   inp=tbl(A,{cap:`Sinistra: ${esc(who(n.kids[0]))}`})+tbl(B,{cap:`Destra: ${esc(who(n.kids[1]))}`});leg='<i style="background:var(--abg)"></i>riga senza corrispondenza, completata con NULL';
+   if(n.op==='full')tip='In MySQL non esiste FULL OUTER JOIN: si ottiene come (⟕) ∪ (⟖), cioè LEFT JOIN … UNION … RIGHT JOIN.';break}}
+ const hide=S.predict&&n.op!=='table'&&!S.rev.has(S.cur);
+ const res=hide?`<div class="predict"><label for="gs">Quante righe avrà il risultato?</label><input type="number" id="gs" min="0" inputmode="numeric"><button class="pri" id="gv">Verifica</button></div>`
+  :`${S.guess[S.cur]!==undefined?`<div class="${S.guess[S.cur]===out.rows.length?'good':'tip'}" style="margin-bottom:8px">${S.guess[S.cur]===out.rows.length?'Previsione esatta!':`Avevi previsto ${S.guess[S.cur]}, le righe sono ${out.rows.length}.`}</div>`:''}${tbl(out,{cap:n.op==='table'?esc(n.par):'Risultato di questo passo',rc:i=>st.tag&&st.tag[i]!=='m'?'pad':''})}${meta(out)}`;
+ return `<h3>${NAME[n.op]}${n.op==='theta'&&!(n.cond.k==='cmp'&&n.cond.o==='=')?' (theta join)':''}</h3><p><span class="clause">SQL: ${esc(CLAUSE[n.op])}</span></p><p>${txt}</p>${tip?`<div class="tip">${tip}</div>`:''}
+  <div class="flow${inp?' two':''}" style="margin-top:12px">${inp?`<div>${inp}${leg?`<div class="legend">${leg}</div>`:''}</div><div class="arrow" aria-hidden="true">↓</div>`:''}<div>${res}</div></div>`}
+
+function render(){const steps=S.steps,n=steps.length;
+ $('#stepno').textContent=n?`Passo ${S.cur+1} di ${n}`:'Nessun passo';
+ ['#first','#prev'].forEach(s=>$(s).disabled=!n||S.cur===0);['#next','#last'].forEach(s=>$(s).disabled=!n||S.cur>=n-1);
+ const st=steps[S.cur];
+ $('#step').innerHTML=st?stepView(st)+(S.cur===n-1&&!st.err?`<div class="good" style="margin-top:12px">Questo è l'ultimo passo: la tabella qui sopra è il <b>risultato finale</b> dell'espressione.</div>`:''):'<p class="hint">Scrivi un\'espressione e premi Esegui.</p>';
+ const gv=$('#gv');if(gv){const go=()=>{const v=parseInt($('#gs').value,10);if(isNaN(v))return;S.guess[S.cur]=v;S.rev.add(S.cur);render();drawTree()};gv.onclick=go;$('#gs').onkeydown=e=>{if(e.key==='Enter')go()}}
+ document.querySelectorAll('.f').forEach(el=>{const id=+el.dataset.n,s=steps.findIndex(x=>x.n.id===id);el.classList.toggle('on',s===S.cur);el.classList.toggle('done',s>=0&&s<S.cur);el.classList.toggle('bad',s>=0&&!!steps[s].err)});
+ drawTree()}
+
+function drawTree(){const box=$('#tree'),svg=box.querySelector('svg');if(!S.root){svg.innerHTML='';box.style.height='120px';return}
+ const W=box.clientWidth||600;let leaves=0,maxD=0;const L=[];
+ (function lay(n,d){n.d=d;maxD=Math.max(maxD,d);if(!n.kids.length)n.lx=leaves++;else{n.kids.forEach(k=>lay(k,d+1));n.lx=n.kids.reduce((s,k)=>s+k.lx,0)/n.kids.length}L.push(n)})(S.root,0);
+ const rowH=88,top=14,bh=42,H=top+maxD*rowH+bh+14;box.style.height=H+'px';
+ const colW=(W-8)/leaves,bw=Math.max(64,Math.min(190,colW-10)),nx=n=>4+(n.lx+.5)*colW,ny=n=>top+n.d*rowH;
+ const st=n=>n.step===undefined?'':n.err?'bad':n.step===S.cur?'on':n.step<S.cur?'done':'';
+ let e='',g='';
+ for(const n of L)for(const k of n.kids){const x1=nx(k),y1=ny(k),x2=nx(n),y2=ny(n)+bh,done=k.step!==undefined&&k.step<S.cur;
+  e+=`<line class="edge${done?' done':''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  if(k.res){const hid=S.predict&&k.op!=='table'&&!S.rev.has(k.step);const lab=hid?'? righe':`${k.res.rows.length} ${k.res.rows.length===1?'riga':'righe'}`;const lft=x1<x2-1;e+=`<text class="cnt" x="${lft?x1-8:x1+8}" y="${y1-8}" text-anchor="${lft?'end':'start'}">${lab}</text>`}}
+ for(const n of L){const x=nx(n),y=ny(n),max=Math.max(3,Math.floor((bw-14)/7.9));let lab=n.op==='table'?n.par:`${SYM[n.op]} ${parText(n)}`.trim();const full=lab;if(lab.length>max)lab=lab.slice(0,max-1)+'…';
+  g+=`<g class="nd ${st(n)}" data-s="${n.step===undefined?'':n.step}" tabindex="0" role="button"><title>${esc(full)}</title><rect x="${x-bw/2}" y="${y}" width="${bw}" height="${bh}" rx="8"/><text x="${x}" y="${y+bh/2+5}" text-anchor="middle">${esc(lab)}</text>${n.step!==undefined?`<circle cx="${x-bw/2+2}" cy="${y+2}" r="10"/><text class="bn" x="${x-bw/2+2}" y="${y+6}" text-anchor="middle">${n.step+1}</text>`:''}</g>`}
+ svg.innerHTML=e+g;
+ svg.querySelectorAll('.nd').forEach(el=>{const go=()=>{if(el.dataset.s!==''){S.cur=+el.dataset.s;render()}};el.onclick=go;el.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go()}}})}
+const treeRO=new ResizeObserver(()=>drawTree());treeRO.observe($('#tree'));
+
+function run(opts={}){const db=DB[S.db];$('#perr').textContent='';S.rev=new Set();S.guess={};
+ try{NID=0;S.root=parseRel($('#q').value,db)}catch(e){if(!(e instanceof AErr))throw e;$('#perr').textContent=e.message;S.root=null;S.steps=[];$('#formula').innerHTML='';$('#sql').innerHTML='';render();return}
+ const r=evalTree(S.root,db);S.steps=r.steps;S.error=r.error;
+ if(r.error)$('#perr').textContent='Errore durante l\'esecuzione: '+r.error;
+ $('#formula').innerHTML=fml(S.root);$('#sql').innerHTML=toSQL(S.root);
+ S.cur=opts.at==='mid'?Math.max(0,S.steps.findIndex(s=>s.n.op==='sel')):r.error?S.steps.length-1:0;if(S.cur<0)S.cur=0;
+ render()}
+
+function fillDB(){const db=DB[S.db];$('#db').value=S.db;
+ $('#schema').innerHTML=Object.entries(db.tables).map(([k,t])=>`<button data-t="${esc(k)}">${esc(k)}<span>(${esc(t.cols.join(', '))})</span></button>`).join('');
+ $('#schema').querySelectorAll('button').forEach(b=>b.onclick=()=>ins(b.dataset.t));
+ $('#alltables').innerHTML=Object.entries(db.tables).map(([k,t])=>tbl({cols:t.cols.map(c=>({t:k,n:c})),rows:t.rows},{cap:esc(k)})).join('')}
+function ins(txt,back=0){const q=$('#q'),a=q.selectionStart??q.value.length,b=q.selectionEnd??a;q.value=q.value.slice(0,a)+txt+q.value.slice(b);const p=a+txt.length-back;q.focus();q.setSelectionRange(p,p)}
+const TOOLS=[['σ[]()','σ',4,'Selezione'],['π[]()','π',4,'Proiezione'],['ρ[ ← ]()','ρ',7,'Rinomina'],[' ⋈[] ','⋈θ',2,'Equi/theta join'],[' ⋈ ','⋈',0,'Join naturale'],[' × ','×',0,'Prodotto cartesiano'],[' ∪ ','∪',0,'Unione'],[' ∩ ','∩',0,'Intersezione'],[' − ','−',0,'Differenza'],[' ⟕[] ','⟕',2,'Left outer join'],[' ⟖[] ','⟖',2,'Right outer join'],[' ⟗[] ','⟗',2,'Full outer join']];
+$('#tools').innerHTML=TOOLS.map((t,i)=>`<button class="sym" data-i="${i}" title="${t[3]}" aria-label="${t[3]}">${t[1]}</button>`).join('');
+$('#tools').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=TOOLS[+b.dataset.i];ins(t[0],t[2])});
+$('#db').innerHTML=Object.entries(DB).map(([k,d])=>`<option value="${k}">${esc(d.label)}</option>`).join('');
+$('#ex').innerHTML='<option value="">— scegli —</option>'+EX.map((x,i)=>`<option value="${i}">${esc(x[1])}</option>`).join('');
+function loadEx(i,at){const x=EX[i];S.db=x[0];fillDB();$('#ex').value=String(i);$('#q').value=x[2];run({at})}
+function loadExpr(db,expr){S.db=db;fillDB();$('#ex').value='';$('#q').value=expr;run();document.getElementById('laboratorio').scrollIntoView({behavior:'smooth'})}
+$('#ex').onchange=e=>{if(e.target.value!=='')loadEx(+e.target.value)};
+$('#db').onchange=e=>{S.db=e.target.value;fillDB();$('#ex').value=''};
+$('#run').onclick=()=>run();
+$('#q').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}};
+const go=d=>{const n=S.steps.length;if(!n)return;S.cur=Math.min(n-1,Math.max(0,d));render()};
+$('#first').onclick=()=>go(0);$('#prev').onclick=()=>go(S.cur-1);$('#next').onclick=()=>go(S.cur+1);$('#last').onclick=()=>go(S.steps.length-1);
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(e.key==='ArrowRight')go(S.cur+1);if(e.key==='ArrowLeft')go(S.cur-1)});
+$('#pred').onchange=e=>{S.predict=e.target.checked;render()};
+
+/* ---------- esercizio sull'ordine ---------- */
+const TASKS=[
+ {q:"Nomi degli studenti della 5A e materie d'esame",db:'esami',x:EX[0][2],c:[['Studenti',[]],['Esami',[]],['⋈ Studenti.ID_Studente = Esami.ID_Studente',[0,1]],["σ Classe = '5A'",[0],1],['π Nome, Materia',[2,3]]]},
+ {q:'Prodotti acquistati dai clienti di Roma',db:'esercizi',x:EX[19][2],c:[['Clienti',[]],['Ordini',[]],['⋈ Clienti.ID_Cliente = Ordini.ID_Cliente',[0,1]],["σ Citta = 'Roma'",[0],1],['π Nome, Prodotto',[2,3]]]},
+ {q:'Nomi degli studenti dei corsi del dipartimento di Fisica',db:'docenti',x:EX[22][2],c:[['Studenti',[]],['Corsi',[]],['Docenti',[]],['⋈ Corsi.ID_Docente = Docenti.ID_Docente',[1,2]],['⋈ Studenti.ID_Corso = Corsi.ID_Corso',[0,3]],["σ Dipartimento = 'Fisica'",[2],1],['π Studenti.Nome',[4,5]]]},
+ {q:'Nomi dei progetti senza dipendente assegnato',db:'esercizi',x:'π[Nome_Progetto](σ[ID_Dipendente IS NULL](Progetti))',c:[['Progetti',[]],['σ ID_Dipendente IS NULL',[0]],['π Nome_Progetto',[1]]]},
+ {q:'Nomi degli iscritti a Robotica ma non a Teatro',db:'base',x:'π[Nome](Robotica − Teatro)',c:[['Robotica',[]],['Teatro',[]],['− (differenza)',[0,1]],['π Nome',[2]]]}
+];
+const O={t:0,ans:[],shuf:[]};
+function oSet(t){O.t=t;O.ans=[];const n=TASKS[t].c.length;O.shuf=[...Array(n).keys()];let s=t*7+3;for(let i=n-1;i>0;i--){s=s*16807%2147483647;const j=s%(i+1);[O.shuf[i],O.shuf[j]]=[O.shuf[j],O.shuf[i]]}if(O.shuf.every((v,i)=>v===i))O.shuf.reverse();oDraw()}
+function oDraw(){const T=TASKS[O.t];$('#otask').textContent=`Esercizio ${O.t+1} di ${TASKS.length}: ${T.q}`;
+ $('#opool').innerHTML=O.shuf.filter(i=>!O.ans.includes(i)).map(i=>`<button data-i="${i}">${esc(T.c[i][0])}</button>`).join('')||'<span class="hint">Tutte le operazioni sono state messe in sequenza.</span>';
+ $('#oans').innerHTML=O.ans.map((i,k)=>`<button disabled style="opacity:1"><span class="n">${k+1}</span>${esc(T.c[i][0])}</button>`).join('')||'<span class="hint">Ancora vuota</span>';
+ $('#opool').querySelectorAll('button').forEach(b=>b.onclick=()=>{O.ans.push(+b.dataset.i);oDraw()});
+ const fb=$('#ofb');fb.innerHTML='';
+ if(O.ans.length===T.c.length){const pos={};O.ans.forEach((i,k)=>pos[i]=k);const bad=T.c.findIndex((c,i)=>c[1].some(p=>pos[p]>pos[i]));
+  if(bad<0){const early=T.c.some((c,i)=>c[2]&&T.c.some((d,j)=>d[0].startsWith('⋈')&&pos[j]>pos[i]));
+   fb.innerHTML=`<div class="good">Ordine corretto! ${early?'Hai anche <b>anticipato la σ</b> prima del join: è valido e anzi è proprio ciò che fa l\'ottimizzatore.':'Prima la relazione di partenza, poi σ sulle righe, infine π sulle colonne.'}</div>`}
+  else fb.innerHTML=`<div class="tip">Non ancora: «${esc(T.c[bad][0])}» ha bisogno di ${T.c[bad][1].map(p=>`«${esc(T.c[p][0])}»`).join(' e ')}, che deve venire prima. Usa «Annulla ultimo» e riprova.</div>`}}
+$('#oundo').onclick=()=>{O.ans.pop();oDraw()};
+$('#onext').onclick=()=>oSet((O.t+1)%TASKS.length);
+$('#osol').onclick=()=>{O.ans=TASKS[O.t].c.map((c,i)=>i);oDraw()};
+$('#oopen').onclick=()=>{const T=TASKS[O.t];loadExpr(T.db,T.x)};
+$('#wrong').onclick=()=>loadEx(EX.length-1);
+
+/* ---------- σ anticipata ---------- */
+function pushDemo(){const db=DB.esercizi,c='Clienti.ID_Cliente = Ordini.ID_Cliente';
+ const E=[[`π[Nome, Prodotto](σ[Citta = 'Roma'](Clienti ⋈[${c}] Ordini))`,'σ dopo il join (come lo scriviamo)'],[`π[Nome, Prodotto](σ[Citta = 'Roma'](Clienti) ⋈[${c}] Ordini)`,'σ prima del join (come lo esegue MySQL)']];
+ const R=E.map(([x])=>{NID=1000;const root=parseRel(x,db),r=evalTree(root,db);const j=r.steps.find(s=>s.n.op==='theta');return{work:j.combos.length,res:root.res}});
+ const max=Math.max(...R.map(r=>r.work));
+ $('#push').innerHTML=E.map(([x,l],i)=>`<p style="margin:12px 0 4px"><b>${esc(l)}</b><br><code>${esc(x)}</code></p>`).join('')+
+  `<p class="hint" style="margin-top:12px">Combinazioni esaminate dal join</p><div class="bars">${R.map((r,i)=>`<div class="bar"><span>${i?'σ prima':'σ dopo'}</span><div class="t"><i style="width:${r.work/max*100}%"></i></div><span class="v">${r.work}</span></div>`).join('')}</div>`+
+  `<p>Il risultato è identico in entrambi i casi: ${R[0].res.rows.map(r=>esc(r.join(' – '))).join(', ')}.</p><div class="row">${E.map(([x],i)=>`<button data-i="${i}">Apri ${i?'la seconda':'la prima'} nel laboratorio</button>`).join('')}</div>`;
+ $('#push').querySelectorAll('button').forEach(b=>b.onclick=()=>loadExpr('esercizi',E[+b.dataset.i][0]))}
+
+pushDemo();oSet(0);loadEx(0,'mid');
+}
+</script>
+</body>
+</html>

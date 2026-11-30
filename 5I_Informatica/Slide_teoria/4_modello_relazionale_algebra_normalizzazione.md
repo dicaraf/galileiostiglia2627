@@ -23,6 +23,7 @@ style: |
   .ok { background: #e9f7ef; border-left: 6px solid #1e8e4e; padding: 10px 18px; border-radius: 6px; margin: 10px 0; }
   .exam { background: #f3ecfb; border-left: 6px solid #6b3fa0; padding: 10px 18px; border-radius: 6px; margin: 10px 0; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+  .cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
   .small { font-size: 0.8em; }
   .pk { text-decoration: underline; font-weight: bold; }
   .fk { font-style: italic; color: #a3122a; }
@@ -42,7 +43,7 @@ style: |
 
 # I concetti del Modello Relazionale
 
-## Parte 3 – Algebra relazionale
+## Parte 3 – Algebra relazionale e SQL (MySQL)
 
 Prof. Francesco Dicara
 I.I.S.S. Galileo Galilei – Ostiglia (MN)
@@ -75,6 +76,119 @@ $$A = \{1, 2, 3\}, \qquad B = \{3, 4, 5\}$$
 - È la **base teorica di SQL**: i DBMS (MySQL, PostgreSQL, …) traducono le query SQL in espressioni di algebra relazionale e le ottimizzano.
 
 > *MySQL* non è un linguaggio ma un **DBMS** che implementa SQL.
+
+---
+
+<!-- _class: small -->
+
+# Perché serve l'algebra relazionale?
+
+Quando scrivi una query SQL, il DBMS la **traduce in un'espressione di algebra relazionale** (un *albero di operatori*), la **ottimizza** e poi la esegue.
+
+<div class="cols">
+<div>
+
+**SQL** – *cosa* voglio ottenere
+
+```sql
+SELECT Nome
+FROM Studenti
+WHERE Corso = 'Informatica';
+```
+
+</div>
+<div>
+
+**Algebra** – *come* lo calcolo
+
+$$\pi_{\text{Nome}}\big(\sigma_{\text{Corso} = \text{'Informatica'}}(\text{Studenti})\big)$$
+
+prima filtro le righe (σ), poi tengo la colonna (π)
+
+</div>
+</div>
+
+Saper "pensare in algebra" serve a:
+
+- **scrivere** query corrette: ogni clausola SQL corrisponde a un operatore;
+- **capire** i risultati inattesi: righe duplicate, `NULL`, righe che "spariscono" nei join;
+- **valutare le prestazioni**: l'ottimizzatore riscrive l'espressione in una equivalente più veloce.
+
+---
+
+# Anatomia di una SELECT
+
+```sql
+SELECT DISTINCT Nome, Cognome      -- π   proiezione: quali COLONNE
+FROM Studenti                      --     relazione di partenza (qui vanno × e ⋈)
+WHERE Corso = 'Informatica';       -- σ   selezione: quali RIGHE
+```
+
+$$\pi_{\text{Nome, Cognome}}\big(\sigma_{\text{Corso} = \text{'Informatica'}}(\text{Studenti})\big)$$
+
+<div class="warn">
+
+Si **scrive** `SELECT → FROM → WHERE`, ma il DBMS **valuta** `FROM → WHERE → SELECT`: proprio come si legge l'espressione algebrica, **dall'interno verso l'esterno**.
+
+</div>
+
+<div class="exam">
+
+**Falso amico:** la parola SQL `SELECT` corrisponde alla **proiezione π**; la **selezione σ** si scrive con `WHERE`.
+
+</div>
+
+---
+
+<!-- _class: tiny -->
+
+# Dizionario: dall'algebra a MySQL
+
+| Algebra | Operatore | In MySQL | Esempio |
+| --- | --- | --- | --- |
+| $\sigma_c(R)$ | selezione | `WHERE c` | `SELECT * FROM R WHERE Eta > 18` |
+| $\pi_{A,B}(R)$ | proiezione | `SELECT DISTINCT A, B` | `SELECT DISTINCT Corso FROM R` |
+| $\rho_{X \leftarrow A}(R)$ | rinomina | `AS` | `SELECT A AS X FROM R AS T` |
+| $R \cup S$ | unione | `UNION` | `SELECT … UNION SELECT …` |
+| $R \cap S$ | intersezione | `INTERSECT` ¹ | `SELECT … INTERSECT SELECT …` |
+| $R - S$ | differenza | `EXCEPT` ¹ | `SELECT … EXCEPT SELECT …` |
+| $R \times S$ | prodotto cartesiano | `CROSS JOIN` | `SELECT * FROM R CROSS JOIN S` |
+| $R \bowtie_{\theta} S$ | equi join / theta join | `JOIN … ON θ` | `FROM R JOIN S ON R.a = S.b` |
+| $R \bowtie S$ | join naturale | `NATURAL JOIN` | `FROM R NATURAL JOIN S` |
+| ⟕ ⟖ | outer join | `LEFT JOIN`, `RIGHT JOIN` | `FROM R LEFT JOIN S ON …` |
+| ⟗ | full outer join | **non supportato** ² | `LEFT JOIN … UNION … RIGHT JOIN` |
+
+<div class="small">
+
+¹ da MySQL 8.0.31 (MariaDB 10.3) · ² si ottiene come unione di left e right join (vedi 5.2.3)
+
+</div>
+
+---
+
+<!-- _class: small -->
+
+# Per provare in laboratorio
+
+Lo script **`algebra_relazionale_lab.sql`** crea tutte le tabelle di queste slide (un database per ogni gruppo di esempi) e contiene **tutte le query**, ciascuna preceduta dalla sua espressione algebrica.
+
+```sql
+CREATE DATABASE algebra_base;
+USE algebra_base;
+
+CREATE TABLE Studenti (
+  ID_Studente INT          PRIMARY KEY,
+  Nome        VARCHAR(30)  NOT NULL,
+  Cognome     VARCHAR(30)  NOT NULL,
+  Corso       ENUM('Informatica', 'Matematica') NOT NULL
+);
+INSERT INTO Studenti VALUES
+  (1, 'Marco', 'Rossi',   'Informatica'),
+  (2, 'Laura', 'Bianchi', 'Matematica'),
+  (3, 'Sara',  'Verdi',   'Informatica');
+```
+
+> Nelle espressioni algebriche scriviamo `ID Studente`, `Nome Progetto`; in SQL usiamo **`ID_Studente`**, **`Nome_Progetto`**, **`Citta`**: niente spazi né lettere accentate nei nomi.
 
 ---
 
@@ -139,13 +253,39 @@ $$\sigma_{\text{Corso} = \text{'Informatica'}}(\text{Studenti})$$
 
 ---
 
+# σ in MySQL: la clausola WHERE
+
+$$\sigma_{\text{Corso} = \text{'Informatica'}}(\text{Studenti})$$
+
+```sql
+SELECT *                        -- tutte le colonne: lo schema non cambia
+FROM Studenti
+WHERE Corso = 'Informatica';    -- la condizione della σ
+```
+
+- `SELECT *` mantiene **tutti gli attributi** → stesso **grado** della relazione di partenza.
+- `WHERE` tiene solo le righe per cui la condizione è **vera** → cardinalità ≤ quella di partenza.
+- Nella condizione: `=  <>  <  >  <=  >=`, `AND OR NOT`, `BETWEEN`, `IN (…)`, `LIKE`, `IS NULL`.
+
+<div class="exam">
+
+**Composizione:** $\pi_{\text{Nome}}\big(\sigma_{\text{Corso} = \text{'Informatica'}}(\text{Studenti})\big)$ → `SELECT Nome FROM Studenti WHERE Corso = 'Informatica';`
+
+</div>
+
+---
+
 # 2. Operatore di proiezione (π)
 
 Seleziona alcuni **attributi (colonne)** e restituisce una **nuova relazione** con i soli attributi indicati, **eliminando le righe duplicate**.
 
 **Notazione:** $\pi_{\text{attributi}}(\text{Relazione})$
 
-**Esempio 1:** nome e cognome degli studenti: $\pi_{\text{Nome, Cognome}}(\text{Studenti})$
+<div class="cols">
+<div>
+
+**Esempio 1:** nome e cognome degli studenti
+$\pi_{\text{Nome, Cognome}}(\text{Studenti})$
 
 | Nome | Cognome |
 | --- | --- |
@@ -153,12 +293,95 @@ Seleziona alcuni **attributi (colonne)** e restituisce una **nuova relazione** c
 | Laura | Bianchi |
 | Sara | Verdi |
 
+</div>
+<div>
+
 **Esempio 2 (duplicati):** $\pi_{\text{Corso}}(\text{Studenti})$ restituisce solo **2 righe**, perché "Informatica" compare una volta sola:
 
 | Corso |
 | --- |
 | Informatica |
 | Matematica |
+
+</div>
+</div>
+
+---
+
+<!-- _class: small -->
+
+# π in MySQL: SELECT e DISTINCT
+
+$$\pi_{\text{Corso}}(\text{Studenti})$$
+
+<div class="cols">
+<div>
+
+**Senza** `DISTINCT`
+
+```sql
+SELECT Corso
+FROM Studenti;
+```
+
+| Corso |
+| --- |
+| Informatica |
+| Matematica |
+| Informatica |
+
+3 righe: il duplicato **resta**
+
+</div>
+<div>
+
+**Con** `DISTINCT`
+
+```sql
+SELECT DISTINCT Corso
+FROM Studenti;
+```
+
+| Corso |
+| --- |
+| Informatica |
+| Matematica |
+
+2 righe: è **esattamente** la π
+
+</div>
+</div>
+
+> In algebra una relazione è un **insieme** (niente duplicati); in SQL una tabella è un **multinsieme**. Per tradurre fedelmente la π serve `DISTINCT`.
+
+---
+
+<!-- _class: small -->
+
+# Rinomina (ρ) in MySQL: AS
+
+$$\rho_{\text{Studente} \leftarrow \text{Nome}}\big(\pi_{\text{Nome}}(\text{Studenti})\big)$$
+
+```sql
+SELECT Nome AS Studente FROM Studenti;      -- rinomina un attributo
+```
+
+L'alias serve anche per le **tabelle**: query più corte e, soprattutto, permette di usare **due volte la stessa tabella** (*self join*).
+
+**Esempio:** coppie di studenti iscritti allo stesso corso.
+
+```sql
+SELECT S1.Nome AS Studente1, S2.Nome AS Studente2
+FROM Studenti AS S1
+JOIN Studenti AS S2 ON S1.Corso = S2.Corso
+                   AND S1.ID_Studente < S2.ID_Studente;   -- evita (Marco,Marco) e coppie ripetute
+```
+
+| Studente1 | Studente2 |
+| --- | --- |
+| Marco | Sara |
+
+> Senza ρ (cioè senza alias) non si potrebbe distinguere `S1.Nome` da `S2.Nome`.
 
 ---
 
@@ -170,6 +393,9 @@ Combina due relazioni con **lo stesso schema** in una nuova relazione che contie
 
 **Esempio:** studenti iscritti al laboratorio di Robotica ($R$) o al laboratorio di Teatro ($S$).
 
+<div class="cols3">
+<div>
+
 **R (Robotica)**
 
 | ID Studente | Nome |
@@ -177,12 +403,18 @@ Combina due relazioni con **lo stesso schema** in una nuova relazione che contie
 | 1 | Marco |
 | 3 | Sara |
 
+</div>
+<div>
+
 **S (Teatro)**
 
 | ID Studente | Nome |
 | --- | --- |
 | 2 | Laura |
 | 3 | Sara |
+
+</div>
+<div>
 
 **R ∪ S**
 
@@ -192,7 +424,27 @@ Combina due relazioni con **lo stesso schema** in una nuova relazione che contie
 | 2 | Laura |
 | 3 | Sara |
 
+</div>
+</div>
+
 > Sara è in entrambe le relazioni, ma nel risultato compare **una sola volta**.
+
+---
+
+# ∪ in MySQL: UNION
+
+$$R \cup S \qquad \text{con } R = \text{Robotica},\ S = \text{Teatro}$$
+
+```sql
+SELECT ID_Studente, Nome FROM Robotica
+UNION
+SELECT ID_Studente, Nome FROM Teatro;
+```
+
+- Le due `SELECT` devono avere lo **stesso numero di colonne** con **tipi compatibili**: è il requisito dello "stesso schema".
+- `UNION` **elimina i duplicati** come l'operatore ∪: Sara compare una volta (3 righe).
+- `UNION ALL` li **conserva** (4 righe, Sara due volte): è più veloce, ma **non** è un operatore dell'algebra.
+- I nomi delle colonne del risultato sono quelli della **prima** `SELECT`.
 
 ---
 
@@ -203,23 +455,84 @@ Si applicano a relazioni con lo **stesso schema**, con le relazioni $R$ e $S$ de
 - **Intersezione** $R \cap S$: restituisce le righe **comuni** a entrambe le relazioni.
 - **Differenza** $R - S$: restituisce le righe presenti in $R$ **ma non in** $S$ (**non è commutativa**: $R - S \neq S - R$).
 
-**R ∩ S** (iscritti a Robotica **e** a Teatro)
+<div class="cols3">
+<div>
+
+**R ∩ S**
+iscritti a Robotica **e** a Teatro
 
 | ID Studente | Nome |
 | --- | --- |
 | 3 | Sara |
 
-**R − S** (iscritti a Robotica **ma non** a Teatro)
+</div>
+<div>
+
+**R − S**
+a Robotica **ma non** a Teatro
 
 | ID Studente | Nome |
 | --- | --- |
 | 1 | Marco |
 
-**S − R** (iscritti a Teatro ma non a Robotica)
+</div>
+<div>
+
+**S − R**
+a Teatro **ma non** a Robotica
 
 | ID Studente | Nome |
 | --- | --- |
 | 2 | Laura |
+
+</div>
+</div>
+
+---
+
+<!-- _class: small -->
+
+# ∩ e − in MySQL: INTERSECT ed EXCEPT
+
+<div class="cols">
+<div>
+
+$R \cap S$ → Sara
+
+```sql
+SELECT ID_Studente, Nome FROM Robotica
+INTERSECT
+SELECT ID_Studente, Nome FROM Teatro;
+```
+
+</div>
+<div>
+
+$R - S$ → Marco
+
+```sql
+SELECT ID_Studente, Nome FROM Robotica
+EXCEPT
+SELECT ID_Studente, Nome FROM Teatro;
+```
+
+</div>
+</div>
+
+`INTERSECT` ed `EXCEPT` esistono da **MySQL 8.0.31** (MariaDB 10.3). Su versioni precedenti si usa una **sottoquery** con `IN` / `NOT IN`:
+
+```sql
+SELECT ID_Studente, Nome FROM Robotica
+WHERE ID_Studente IN     (SELECT ID_Studente FROM Teatro);   -- R ∩ S
+SELECT ID_Studente, Nome FROM Robotica
+WHERE ID_Studente NOT IN (SELECT ID_Studente FROM Teatro);   -- R − S
+```
+
+<div class="warn">
+
+`NOT IN` restituisce **0 righe** se la sottoquery contiene anche un solo `NULL` (vedi le trappole più avanti).
+
+</div>
 
 ---
 
@@ -240,7 +553,7 @@ $$R \bowtie_{\theta} S \;=\; \sigma_{\theta}(R \times S)$$
 
 ---
 
-<!-- _class: small -->
+<!-- _class: tiny -->
 
 # Tabelle di riferimento per i join
 
@@ -261,7 +574,7 @@ $$R \bowtie_{\theta} S \;=\; \sigma_{\theta}(R \times S)$$
 | C1 | Prof. Neri |
 | C3 | Prof.ssa Verdi |
 
-> Nelle espressioni algebriche i nomi degli attributi possono contenere spazi. In **SQL** conviene usare `ID_Corso` (oppure i nomi tra virgolette).
+> Nelle espressioni algebriche i nomi degli attributi possono contenere spazi. In **MySQL** si usa `ID_Corso`; un nome con spazi andrebbe racchiuso tra **backtick** (`` `ID Corso` ``), perché tra virgolette `"…"` MySQL vede una **stringa**.
 
 ---
 
@@ -297,6 +610,42 @@ L'equi join si usa quando bisogna **confrontare attributi**, anche con **nomi di
 
 ---
 
+<!-- _class: tiny -->
+
+# Join in MySQL: dal prodotto cartesiano al JOIN
+
+```sql
+-- R × S : prodotto cartesiano → 3 · 2 = 6 righe, quasi tutte senza senso
+SELECT * FROM Studenti CROSS JOIN Corsi;
+
+-- σθ(R × S) : prodotto + selezione (sintassi "storica")          → 2 righe
+SELECT * FROM Studenti, Corsi
+WHERE Studenti.ID_Corso = Corsi.ID_Corso;
+
+-- R ⋈θ S : equi join esplicito (sintassi consigliata)            → 2 righe
+SELECT * FROM Studenti
+JOIN Corsi ON Studenti.ID_Corso = Corsi.ID_Corso;
+```
+
+Le ultime due query sono **equivalenti**: è la formula $R \bowtie_{\theta} S = \sigma_{\theta}(R \times S)$ scritta in SQL.
+
+- Con `SELECT *` MySQL mostra **due colonne** `ID_Corso` (grado 5), come l'equi join algebrico.
+- Con gli **alias** e una lista di colonne (π) si sceglie cosa tenere:
+
+```sql
+SELECT S.ID_Studente, S.Nome, S.ID_Corso, C.Docente
+FROM Studenti AS S
+JOIN Corsi    AS C ON S.ID_Corso = C.ID_Corso;
+```
+
+<div class="warn">
+
+Preferisci `JOIN … ON`: separa la condizione di **collegamento** (`ON`) dai **filtri** (`WHERE`). Se dimentichi la condizione ottieni un **prodotto cartesiano involontario**: risultati "moltiplicati".
+
+</div>
+
+---
+
 <!-- _class: small -->
 
 # 5.1.2 Join naturale
@@ -321,6 +670,34 @@ $$\text{Studenti} \bowtie \text{Corsi}$$
 
 <!-- _class: small -->
 
+# Join naturale in MySQL: NATURAL JOIN e USING
+
+$$\text{Studenti} \bowtie \text{Corsi}$$
+
+```sql
+SELECT * FROM Studenti NATURAL JOIN Corsi;            -- condizione implicita
+
+SELECT * FROM Studenti JOIN Corsi USING (ID_Corso);   -- colonna dichiarata
+```
+
+Entrambe restituiscono **2 righe** con `ID_Corso` **una sola volta** (grado 4). MySQL mette la colonna comune per prima: non è un problema, l'**ordine delle colonne non conta**.
+
+<div class="warn">
+
+**Esempio del rischio.** Se `Corsi` avesse anche una colonna `Nome` (nome del corso), `NATURAL JOIN` userebbe la condizione `ID_Corso = ID_Corso AND Nome = Nome` → **0 righe** (uno studente non si chiama come il suo corso!).
+
+</div>
+
+<div class="exam">
+
+All'esame e nei progetti preferisci `JOIN … ON` oppure `JOIN … USING (…)`: la condizione è **scritta**, quindi **controllabile**.
+
+</div>
+
+---
+
+<!-- _class: small -->
+
 # 5.2 Outer join (left, right, full)
 
 L'**outer join** include le righe che **non hanno corrispondenza** nell'altra tabella, riempiendo con `NULL` gli attributi mancanti. L'inner join, invece, le scarta.
@@ -334,7 +711,8 @@ L'**outer join** include le righe che **non hanno corrispondenza** nell'altra ta
 **Esempio (left outer join)** con le tabelle `Studenti` e `Corsi`:
 
 ```sql
-Studenti LEFT JOIN Corsi ON Studenti.ID_Corso = Corsi.ID_Corso
+SELECT S.ID_Studente, S.Nome, S.ID_Corso, C.Docente
+FROM Studenti S LEFT JOIN Corsi C ON S.ID_Corso = C.ID_Corso;
 ```
 
 | ID Studente | Nome | ID Corso | Docente |
@@ -376,7 +754,9 @@ Studenti LEFT JOIN Corsi ON Studenti.ID_Corso = Corsi.ID_Corso
 Include **tutte le righe della tabella di sinistra** (Dipendenti), anche se non trovano corrispondenza nella tabella di destra (Progetti).
 
 ```sql
-Dipendenti LEFT JOIN Progetti ON Dipendenti.ID_Dip = Progetti.ID_Dip
+SELECT D.ID_Dip, D.Nome, D.Cognome, P.ID_Progetto, P.Nome_Progetto
+FROM Dipendenti D
+LEFT JOIN Progetti P ON D.ID_Dip = P.ID_Dip;
 ```
 
 | ID Dip | Nome | Cognome | ID Progetto | Nome Progetto |
@@ -396,7 +776,9 @@ Dipendenti LEFT JOIN Progetti ON Dipendenti.ID_Dip = Progetti.ID_Dip
 Include **tutte le righe della tabella di destra** (Progetti), anche se non trovano corrispondenza nella tabella di sinistra (Dipendenti).
 
 ```sql
-Dipendenti RIGHT JOIN Progetti ON Dipendenti.ID_Dip = Progetti.ID_Dip
+SELECT D.ID_Dip, D.Nome, D.Cognome, P.ID_Progetto, P.Nome_Progetto
+FROM Dipendenti D
+RIGHT JOIN Progetti P ON D.ID_Dip = P.ID_Dip;
 ```
 
 | ID Dip | Nome | Cognome | ID Progetto | Nome Progetto |
@@ -409,14 +791,18 @@ Dipendenti RIGHT JOIN Progetti ON Dipendenti.ID_Dip = Progetti.ID_Dip
 
 ---
 
-<!-- _class: small -->
+<!-- _class: tiny -->
 
 # 5.2.3 Full outer join
 
-Combina left e right outer join: include **tutte le righe di entrambe le tabelle**.
+Combina left e right outer join: include **tutte le righe di entrambe le tabelle**. In SQL standard si scrive `FULL OUTER JOIN`, ma **MySQL non lo supporta**: lo si ottiene con l'algebra, **R ⟗ S = (R ⟕ S) ∪ (R ⟖ S)**.
 
 ```sql
-Dipendenti FULL OUTER JOIN Progetti ON Dipendenti.ID_Dip = Progetti.ID_Dip
+SELECT D.ID_Dip, D.Nome, D.Cognome, P.ID_Progetto, P.Nome_Progetto
+FROM Dipendenti D LEFT  JOIN Progetti P ON D.ID_Dip = P.ID_Dip
+UNION                       -- elimina le righe "abbinate", presenti in entrambe
+SELECT D.ID_Dip, D.Nome, D.Cognome, P.ID_Progetto, P.Nome_Progetto
+FROM Dipendenti D RIGHT JOIN Progetti P ON D.ID_Dip = P.ID_Dip;
 ```
 
 | ID Dip | Nome | Cognome | ID Progetto | Nome Progetto |
@@ -427,6 +813,50 @@ Dipendenti FULL OUTER JOIN Progetti ON Dipendenti.ID_Dip = Progetti.ID_Dip
 | NULL | NULL | NULL | 103 | ProgettoGamma |
 
 > Il risultato contiene le righe dell'inner join **più** le righe senza corrispondenza di entrambe le tabelle.
+
+---
+
+<!-- _class: small -->
+
+# Uso tipico dell'outer join: chi **non** ha corrispondenze
+
+**Domanda da maturità:** *"Elencare i dipendenti a cui non è assegnato alcun progetto"* (clienti senza ordini, libri mai prestati, …).
+
+In algebra è una **differenza**: $\pi_{\text{ID Dip}}(\text{Dipendenti}) - \pi_{\text{ID Dip}}(\text{Progetti})$ = { 3 }
+
+<div class="cols">
+<div>
+
+**Left join + IS NULL**
+
+```sql
+SELECT D.Nome, D.Cognome
+FROM Dipendenti D
+LEFT JOIN Progetti P
+       ON D.ID_Dip = P.ID_Dip
+WHERE P.ID_Progetto IS NULL;
+```
+
+→ **Sara Verdi** ✓
+
+</div>
+<div>
+
+**NOT IN: attenzione!**
+
+```sql
+SELECT Nome, Cognome
+FROM Dipendenti
+WHERE ID_Dip NOT IN
+  (SELECT ID_Dip FROM Progetti);
+```
+
+→ **0 righe** ✗ (la sottoquery contiene il `NULL` di ProgettoGamma)
+
+</div>
+</div>
+
+> Il left join tiene **tutti** i dipendenti; quelli senza progetto hanno `NULL` nelle colonne di `Progetti` e il `WHERE … IS NULL` li isola.
 
 ---
 
@@ -455,6 +885,32 @@ I.I.S.S. Galileo Galilei – Ostiglia (MN)
 > Un'espressione si legge **dall'interno verso l'esterno**: prima il join, poi σ, infine π.
 > Se due tabelle hanno attributi con lo stesso nome, **qualificali**: `Tabella.Attributo`.
 > Le condizioni sono applicate al risultato del join; l'ottimizzatore del DBMS può anticiparle, ma il risultato **non cambia**.
+
+---
+
+<!-- _class: small -->
+
+# Lo stesso metodo in MySQL
+
+| Passo | Algebra | MySQL |
+| --- | --- | --- |
+| 1–2. collego le tabelle | $R \bowtie_{\text{FK} = \text{PK}} S$ | `FROM R JOIN S ON R.FK = S.PK` |
+| 3. filtro le righe | $\sigma_{\text{condizione}}$ | `WHERE condizione` |
+| 4. scelgo le colonne | $\pi_{\text{attributi}}$ | `SELECT [DISTINCT] attributi` |
+
+**Lo "stampo" della query:**
+
+```sql
+SELECT   <attributi della π>
+FROM     <tabella1> JOIN <tabella2> ON <tabella1.FK> = <tabella2.PK>
+WHERE    <condizione della σ>;
+```
+
+<div class="ok">
+
+L'espressione algebrica **si legge dall'interno verso l'esterno** e la query **si riempie dal basso verso l'alto**: prima `FROM`, poi `WHERE`, infine `SELECT`. Aggiungi `DISTINCT` se il risultato può contenere righe duplicate.
+
+</div>
 
 ---
 
@@ -493,6 +949,10 @@ $$\sigma_{\text{ID Dipendente} > 2}(\text{Dipendenti})$$
 | 3 | Sara | Verdi |
 | 4 | Luca | Neri |
 
+```sql
+SELECT * FROM Dipendenti WHERE ID_Dipendente > 2;
+```
+
 ---
 
 # Esercizio 2: selezione
@@ -504,6 +964,10 @@ $$\sigma_{\text{ID Dipendente IS NULL}}(\text{Progetti})$$
 | ID Progetto | Nome Progetto | ID Dipendente |
 | --- | --- | --- |
 | 104 | ProgettoDelta | NULL |
+
+```sql
+SELECT * FROM Progetti WHERE ID_Dipendente IS NULL;
+```
 
 > Per verificare l'assenza di un valore si usa `IS NULL`, **non** `= NULL`: `NULL` non è uguale a nessun valore, nemmeno a se stesso.
 
@@ -520,6 +984,10 @@ $$\sigma_{\text{ID Progetto} > 102}(\text{Progetti})$$
 | 103 | ProgettoGamma | 3 |
 | 104 | ProgettoDelta | NULL |
 
+```sql
+SELECT * FROM Progetti WHERE ID_Progetto > 102;
+```
+
 ---
 
 # Esercizio 1: proiezione
@@ -534,6 +1002,10 @@ $$\pi_{\text{Nome, Cognome}}(\text{Dipendenti})$$
 | Laura | Bianchi |
 | Sara | Verdi |
 | Luca | Neri |
+
+```sql
+SELECT Nome, Cognome FROM Dipendenti;
+```
 
 ---
 
@@ -550,6 +1022,12 @@ $$\pi_{\text{Nome Progetto}}(\text{Progetti})$$
 | ProgettoGamma |
 | ProgettoDelta |
 
+```sql
+SELECT Nome_Progetto FROM Progetti;
+```
+
+> Qui `DISTINCT` non serve: i nomi dei progetti sono tutti diversi.
+
 ---
 
 # Esercizio 3: proiezione
@@ -564,6 +1042,12 @@ $$\pi_{\text{ID Dipendente, Cognome}}(\text{Dipendenti})$$
 | 2 | Bianchi |
 | 3 | Verdi |
 | 4 | Neri |
+
+```sql
+SELECT ID_Dipendente, Cognome FROM Dipendenti;
+```
+
+> Se la proiezione contiene la **chiave primaria**, i duplicati sono impossibili.
 
 ---
 
@@ -617,6 +1101,34 @@ $$\pi_{\text{Nome Progetto, Nome}}\Big(\sigma_{\text{ID Progetto} > 102}\big(\te
 
 ---
 
+<!-- _class: tiny -->
+
+# Esercizi 1–3 (equi join) tradotti in MySQL
+
+```sql
+-- Es. 1 · π Nome Progetto, Nome ( Progetti ⋈ Dipendenti )
+SELECT P.Nome_Progetto, D.Nome
+FROM Progetti P
+JOIN Dipendenti D ON P.ID_Dipendente = D.ID_Dipendente;
+
+-- Es. 2 · σ Progetti.ID Dipendente > 2 ( Progetti ⋈ Dipendenti )
+SELECT *
+FROM Progetti P
+JOIN Dipendenti D ON P.ID_Dipendente = D.ID_Dipendente
+WHERE P.ID_Dipendente > 2;
+
+-- Es. 3 · π Nome Progetto, Nome ( σ ID Progetto > 102 ( Progetti ⋈ Dipendenti ) )
+SELECT P.Nome_Progetto, D.Nome
+FROM Progetti P
+JOIN Dipendenti D ON P.ID_Dipendente = D.ID_Dipendente
+WHERE P.ID_Progetto > 102;
+```
+
+- Gli alias `P` e `D` sono la **rinomina ρ**: rendono la qualificazione `Tabella.Attributo` più breve.
+- Nell'Es. 2 scrivere solo `WHERE ID_Dipendente > 2` dà un **errore**: *Column 'ID_Dipendente' … is ambiguous* (la colonna esiste in entrambe le tabelle).
+
+---
+
 <!-- _class: small -->
 
 # Esercizio 1: join naturale con proiezione
@@ -664,6 +1176,30 @@ $$\pi_{\text{Nome Progetto, Nome}}\Big(\sigma_{\text{ID Progetto} > 102}\big(\te
 | ProgettoGamma | Sara |
 
 > Il join naturale elimina gli attributi comuni duplicati, riducendo il grado della relazione risultante.
+
+---
+
+<!-- _class: small -->
+
+# Esercizi 1–3 (join naturale) tradotti in MySQL
+
+```sql
+-- Es. 1
+SELECT Nome_Progetto, Nome
+FROM Progetti NATURAL JOIN Dipendenti;
+
+-- Es. 2
+SELECT *
+FROM Progetti NATURAL JOIN Dipendenti
+WHERE ID_Dipendente > 2;
+
+-- Es. 3
+SELECT Nome_Progetto, Nome
+FROM Progetti NATURAL JOIN Dipendenti
+WHERE ID_Progetto > 102;
+```
+
+> Con `NATURAL JOIN` la colonna `ID_Dipendente` è **una sola**: non serve qualificarla (Es. 2). Funziona perché l'unico attributo omonimo è `ID_Dipendente` (in `Progetti` c'è `Nome_Progetto`, non `Nome`).
 
 ---
 
@@ -739,9 +1275,81 @@ $$\pi_{\text{Nome, Prodotto}}\Big(\sigma_{\text{Clienti.ID Cliente} > 2}\big(\te
 
 ---
 
+<!-- _class: tiny -->
+
+# Esercizi Clienti–Ordini tradotti in MySQL
+
+```sql
+-- Es. 1 · clienti di Roma e prodotti acquistati                   → Anna | Laptop
+SELECT C.Nome, O.Prodotto
+FROM Clienti C
+JOIN Ordini O ON C.ID_Cliente = O.ID_Cliente
+WHERE C.Citta = 'Roma';
+
+-- Es. 2 · solo ordini con ID > 102                               → Maria | Tablet
+SELECT C.Nome, O.Prodotto
+FROM Clienti C
+JOIN Ordini O ON C.ID_Cliente = O.ID_Cliente
+WHERE O.ID_Ordine > 102;
+
+-- Es. 3 · solo clienti con ID > 2                                → Maria | Tablet
+SELECT C.Nome, O.Prodotto
+FROM Clienti C
+JOIN Ordini O ON C.ID_Cliente = O.ID_Cliente
+WHERE C.ID_Cliente > 2;
+```
+
+> Le tre query hanno la **stessa struttura**: cambia solo la condizione della σ, cioè la riga `WHERE`. L'ordine "Monitor" (`ID_Cliente` = `NULL`) non compare mai: l'inner join lo scarta.
+
+---
+
+<!-- _class: tiny -->
+
+# Come esegue MySQL la query: EXPLAIN
+
+`EXPLAIN FORMAT=TREE` (MySQL ≥ 8.0.16) mostra il **piano di esecuzione**: è un **albero di operatori algebrici**.
+
+```sql
+EXPLAIN FORMAT=TREE
+SELECT C.Nome, O.Prodotto
+FROM Clienti C JOIN Ordini O ON C.ID_Cliente = O.ID_Cliente
+WHERE C.Citta = 'Roma';
+```
+
+```text
+-> Nested loop inner join                                   ⋈
+    -> Filter: (c.Citta = 'Roma')                           σ  (anticipata!)
+        -> Table scan on c                                  relazione Clienti
+    -> Index lookup on o using ID_Cliente (ID_Cliente = c.ID_Cliente)
+```
+
+<div class="small">(output semplificato: i dettagli cambiano con la versione e con i dati)</div>
+
+<div class="cols">
+<div>
+
+**Noi abbiamo scritto**
+$$\pi\big(\sigma_{\text{Città}='\text{Roma}'}(\text{Clienti} \bowtie \text{Ordini})\big)$$
+
+</div>
+<div>
+
+**MySQL esegue**
+$$\pi\big(\sigma_{\text{Città}='\text{Roma}'}(\text{Clienti}) \bowtie \text{Ordini}\big)$$
+
+</div>
+</div>
+
+> Le due espressioni sono **equivalenti** (stesso risultato), ma la seconda fa il join su **1 cliente invece di 4**. Questa riscrittura (*push-down della selezione*) è una regola dell'algebra relazionale.
+
+---
+
 <!-- _class: small -->
 
 # Nuove tabelle di riferimento: Studenti ed Esami
+
+<div class="cols">
+<div>
 
 **Studenti**
 
@@ -753,6 +1361,9 @@ $$\pi_{\text{Nome, Prodotto}}\Big(\sigma_{\text{Clienti.ID Cliente} > 2}\big(\te
 | 4 | Sara | 5A |
 | 5 | Maria | 4B |
 
+</div>
+<div>
+
 **Esami**
 
 | ID Esame | Materia | ID Studente |
@@ -762,6 +1373,9 @@ $$\pi_{\text{Nome, Prodotto}}\Big(\sigma_{\text{Clienti.ID Cliente} > 2}\big(\te
 | 103 | Fisica | 1 |
 | 104 | Chimica | 4 |
 | 105 | Storia | 5 |
+
+</div>
+</div>
 
 ---
 
@@ -840,6 +1454,83 @@ $$c:\ (\text{Materia} = \text{'Matematica'} \vee \text{Materia} = \text{'Fisica'
 
 ---
 
+<!-- _class: tiny -->
+
+# Esercizi Studenti–Esami tradotti in MySQL
+
+<div class="cols">
+<div>
+
+```sql
+-- Es. 1 · classe 5A
+SELECT S.Nome, E.Materia
+FROM Studenti S
+JOIN Esami E ON S.ID_Studente = E.ID_Studente
+WHERE S.Classe = '5A';
+
+-- Es. 2 · ID > 102 e classi quarte
+SELECT S.Nome, E.Materia, S.Classe
+FROM Studenti S
+JOIN Esami E ON S.ID_Studente = E.ID_Studente
+WHERE E.ID_Esame > 102
+  AND S.Classe LIKE '4%';
+```
+
+</div>
+<div>
+
+```sql
+-- Es. 3 · Matematica o Fisica
+SELECT S.Nome, E.Materia
+FROM Studenti S
+JOIN Esami E ON S.ID_Studente = E.ID_Studente
+WHERE E.Materia = 'Matematica'
+   OR E.Materia = 'Fisica';
+
+-- Es. 4 · condizione composta
+SELECT S.Nome, E.Materia, S.Classe
+FROM Studenti S
+JOIN Esami E ON S.ID_Studente = E.ID_Studente
+WHERE E.Materia IN ('Matematica', 'Fisica')
+  AND S.Classe  IN ('5A', '4B')
+  AND E.ID_Esame % 2 = 1;
+```
+
+</div>
+</div>
+
+- `IN ('Matematica', 'Fisica')` è una scorciatoia per `Materia = 'Matematica' OR Materia = 'Fisica'`: usarla evita gli errori di **precedenza** tra `AND` e `OR`.
+- `∧` → `AND`, `∨` → `OR`, `mod` → `%` (oppure `MOD(ID_Esame, 2)`).
+
+---
+
+<!-- _class: small -->
+
+# Oltre l'algebra di base: cosa aggiunge SQL
+
+L'algebra vista finora **non** sa ordinare, contare o sommare. SQL aggiunge clausole che i libri descrivono come **algebra estesa** (operatore di raggruppamento γ):
+
+| Clausola | Cosa fa | Perché non è in σ, π, ⋈ |
+| --- | --- | --- |
+| `ORDER BY` | ordina il risultato | una relazione **non ha ordine** |
+| `COUNT`, `SUM`, `AVG`, `MIN`, `MAX` | funzioni di aggregazione | calcolano **un valore** da più righe |
+| `GROUP BY` / `HAVING` | raggruppa / filtra i gruppi | lavora su **gruppi**, non su righe |
+| `LIMIT` | prime *n* righe | ha senso solo dopo un ordinamento |
+
+**Esempio (tipico della maturità):** numero di esami sostenuti da ogni studente.
+
+```sql
+SELECT S.Nome, COUNT(*) AS NumEsami          -- π + aggregazione
+FROM Studenti S
+JOIN Esami E ON S.ID_Studente = E.ID_Studente  -- ⋈
+GROUP BY S.ID_Studente, S.Nome                 -- γ
+ORDER BY NumEsami DESC;                        -- solo presentazione
+```
+
+Risultato: Marco 2 · Anna 1 · Maria 1 · Sara 1. Il **cuore** della query resta un join.
+
+---
+
 <!-- _class: small -->
 
 # Tabelle di riferimento (modello logico)
@@ -850,6 +1541,9 @@ Schemi delle relazioni (**PK** in grassetto, *FK* in corsivo):
 - `Corsi(`**ID Corso**`, Nome Corso,` *ID Docente*`)`
 - `Studenti(`**ID Studente**`, Nome, Classe,` *ID Corso*`)`
 
+<div class="cols">
+<div>
+
 **Docenti**
 
 | ID Docente | Nome | Dipartimento |
@@ -857,6 +1551,9 @@ Schemi delle relazioni (**PK** in grassetto, *FK* in corsivo):
 | 1 | Prof. Bianchi | Matematica |
 | 2 | Prof. Rossi | Fisica |
 | 3 | Prof. Verdi | Informatica |
+
+</div>
+<div>
 
 **Corsi**
 
@@ -866,6 +1563,9 @@ Schemi delle relazioni (**PK** in grassetto, *FK* in corsivo):
 | C2 | Fisica 1 | 2 |
 | C3 | Programmazione | 3 |
 | C4 | Basi di Dati | 3 |
+
+</div>
+</div>
 
 ---
 
@@ -945,6 +1645,60 @@ $$\pi_{\text{Studenti.Nome, Nome Corso}}\Big(\sigma_{\text{Classe LIKE '5\%'} \,
 
 ---
 
+<!-- _class: tiny -->
+
+# Esercizi Docenti–Corsi–Studenti tradotti in MySQL
+
+```sql
+-- Es. 1 · docenti e corsi che insegnano
+SELECT D.Nome, C.Nome_Corso
+FROM Docenti D
+JOIN Corsi C ON D.ID_Docente = C.ID_Docente;
+
+-- Es. 2 · studenti dei corsi del dipartimento di Fisica            → Giulia, Luca
+SELECT S.Nome
+FROM Studenti S
+JOIN Corsi   C ON S.ID_Corso   = C.ID_Corso      -- Studenti ⋈ Corsi
+JOIN Docenti D ON C.ID_Docente = D.ID_Docente    -- … ⋈ Docenti
+WHERE D.Dipartimento = 'Fisica';
+
+-- Es. 3 · studenti di quinta nei corsi di Informatica              → Elisa, Marco
+SELECT S.Nome, C.Nome_Corso
+FROM Studenti S
+JOIN Corsi   C ON S.ID_Corso   = C.ID_Corso
+JOIN Docenti D ON C.ID_Docente = D.ID_Docente
+WHERE S.Classe LIKE '5%' AND D.Dipartimento = 'Informatica';
+```
+
+- Ogni `JOIN … ON` aggiunge **un** operatore ⋈ all'espressione: tre tabelle → **due** join.
+- `Nome` esiste sia in `Studenti` sia in `Docenti`: senza alias (`S.Nome`, `D.Nome`) MySQL risponde con l'errore *Column 'Nome' … is ambiguous*. È lo stesso motivo per cui in algebra scriviamo `Studenti.Nome`.
+
+---
+
+<!-- _class: tiny -->
+
+# Le trappole nel passaggio dall'algebra a MySQL
+
+| # | In algebra… | In MySQL… | Come evitarla |
+| --- | --- | --- | --- |
+| 1 | la π elimina i duplicati | `SELECT` li **conserva** | `DISTINCT` quando servono valori distinti |
+| 2 | la σ seleziona le **righe** | si chiama `WHERE`, non `SELECT` | ricorda: `SELECT` = π |
+| 3 | `NULL` non è uguale a nulla | `X = NULL` non è **mai** vero | `IS NULL` / `IS NOT NULL` |
+| 4 | — | `NOT IN (…)` con un `NULL` → 0 righe | `LEFT JOIN … IS NULL` o `NOT EXISTS` |
+| 5 | attributi omonimi da qualificare | errore *Column … is ambiguous* | alias: `S.Nome`, `D.Nome` |
+| 6 | ⋈ naturale su **tutti** gli omonimi | `NATURAL JOIN` può usare colonne impreviste | `JOIN … ON` o `USING (…)` |
+| 7 | ⋈θ = σθ(R × S) | join senza condizione = prodotto cartesiano | controlla sempre l'`ON` |
+| 8 | ⟗ esiste | `FULL OUTER JOIN` **non esiste** | `LEFT JOIN … UNION … RIGHT JOIN` |
+| 9 | nomi con spazi (`ID Corso`) | `"ID Corso"` è una **stringa** | `ID_Corso` (o i backtick) |
+
+<div class="warn">
+
+Perché il punto 4? `3 NOT IN (1, 2, NULL)` equivale a `3<>1 AND 3<>2 AND 3<>NULL`: l'ultimo confronto non è né vero né falso (**UNKNOWN**), quindi la riga viene scartata.
+
+</div>
+
+---
+
 <!-- _class: lead -->
 <!-- _paginate: false -->
 <!-- _header: '' -->
@@ -958,7 +1712,7 @@ I.I.S.S. Galileo Galilei – Ostiglia (MN)
 
 ---
 
-<!-- _class: small -->
+<!-- _class: tiny -->
 
 # Selezione (σ): condizioni numeriche
 
@@ -1049,18 +1803,20 @@ Combina gli studenti con le classi usando **tutti gli attributi comuni** tra le 
 
 ---
 
-<!-- _class: small -->
+<!-- _class: tiny -->
 
 # Conclusione: riepilogo delle operazioni
 
-| Operazione | Simbolo | Funzione | In SQL |
+| Operazione | Simbolo | Funzione | In MySQL |
 | --- | --- | --- | --- |
 | **Selezione** | σ | Filtra le **righe** (tuple) | `WHERE` |
 | **Proiezione** | π | Filtra le **colonne** (attributi) | `SELECT` + `DISTINCT` |
-| **Unione, intersezione, differenza** | ∪ ∩ − | Operazioni insiemistiche | `UNION`, `INTERSECT`, `EXCEPT` |
-| **Equi join** | ⋈ | Combina relazioni con una condizione di uguaglianza esplicita | `JOIN … ON` |
-| **Join naturale** | ⋈ | Combina relazioni sugli attributi omonimi | `NATURAL JOIN` |
-| **Outer join** | ⟕ ⟖ ⟗ | Come l'equi join, ma conserva le righe senza corrispondenza | `LEFT / RIGHT / FULL JOIN` |
+| **Rinomina** | ρ | Cambia nome ad attributi o relazioni | `AS` (alias) |
+| **Unione, intersezione, differenza** | ∪ ∩ − | Operazioni insiemistiche | `UNION`, `INTERSECT`, `EXCEPT` (≥ 8.0.31) |
+| **Prodotto cartesiano** | × | Tutte le combinazioni di righe | `CROSS JOIN` |
+| **Equi join** | ⋈θ | Combina relazioni con una condizione di uguaglianza esplicita | `JOIN … ON` |
+| **Join naturale** | ⋈ | Combina relazioni sugli attributi omonimi | `NATURAL JOIN`, `JOIN … USING` |
+| **Outer join** | ⟕ ⟖ ⟗ | Come l'equi join, ma conserva le righe senza corrispondenza | `LEFT JOIN`, `RIGHT JOIN` (full: `UNION` dei due) |
 
 > L'algebra relazionale è la **base teorica di SQL**: saper scrivere un'espressione algebrica significa saper pensare una query.
 
@@ -1546,17 +2302,22 @@ CREATE TABLE Prodotti (
   Prezzo       DECIMAL(8,2)  CHECK (Prezzo >= 0)
 );
 CREATE TABLE Ordini (
-  NumOrdine  INT   PRIMARY KEY,
-  Data       DATE  NOT NULL,
-  CodCli     CHAR(3) NOT NULL REFERENCES Clienti(CodCli)
+  NumOrdine  INT      PRIMARY KEY,
+  Data       DATE     NOT NULL,
+  CodCli     CHAR(3)  NOT NULL,
+  FOREIGN KEY (CodCli) REFERENCES Clienti(CodCli)
 );
 CREATE TABLE RigheOrdine (
-  NumOrdine  INT      REFERENCES Ordini(NumOrdine),
-  CodProd    CHAR(3)  REFERENCES Prodotti(CodProd),
+  NumOrdine  INT,
+  CodProd    CHAR(3),
   Qta        INT      CHECK (Qta > 0),
-  PRIMARY KEY (NumOrdine, CodProd)
+  PRIMARY KEY (NumOrdine, CodProd),
+  FOREIGN KEY (NumOrdine) REFERENCES Ordini(NumOrdine),
+  FOREIGN KEY (CodProd)   REFERENCES Prodotti(CodProd)
 );
 ```
+
+<div class="small">In MySQL 8.x un <code>REFERENCES</code> scritto accanto alla colonna viene <b>ignorato</b>: la chiave esterna va dichiarata con <code>FOREIGN KEY</code>.</div>
 
 ---
 

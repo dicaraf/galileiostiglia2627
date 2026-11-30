@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ricorsione in C</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: laboratorio di classe, tecnico ma semplice; si impara premendo "Passo"
+   IDEA: la pila di piatti dello stack accanto al listato C che si illumina riga per riga
+   PICTURE: il simulatore stesso: codice, stack frame che si impilano, output e figure (matrioske, fila, torri)
+   COLOUR and TYPE: bianco, nero, rosso segnale #e4002b, un grigio; Archivo largo per i titoli, JetBrains Mono per il codice
+   LAYOUT: schede in alto, laboratorio a due colonne (codice | visualizzazione), spiegazione del passo sotto */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--mut:light-dark(#666,#9c9c9c);--line:light-dark(#dcdcdc,#2e2e2e);--soft:light-dark(#f4f4f4,#191919);--g2:light-dark(#c4c4c4,#4c4c4c);--red:#e4002b;--redsoft:light-dark(#fde7eb,#3b0c16);--codebg:light-dark(#fafafa,#141414)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+code{font-size:.9em;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+h1,h2,h3{font-stretch:112%;font-variation-settings:"wdth" 112;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+h2{font-size:clamp(26px,3.2vw,36px);font-weight:800;margin-bottom:10px}
+h3{font-size:19px;font-weight:700;margin:0 0 8px}
+p{max-width:70ch;margin:0 0 12px}
+header{padding:28px max(5vw,16px) 18px;border-top:10px solid var(--ink)}
+header .sub{color:var(--mut);margin-top:8px}
+@media(min-width:601px){header h1,header .sub{padding-right:170px}}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);border-block:2px solid var(--ink);background:var(--bg);z-index:5}
+@media(min-width:900px){.tabs{position:sticky;top:0}}
+.tabs button{flex:none;font:600 15px Archivo,sans-serif;padding:10px 14px;min-height:44px;border:0;background:none;color:var(--ink);border-radius:6px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tabs button:hover{background:var(--soft)}.tabs button[aria-selected=true]:hover{background:var(--ink)}
+.panel{padding:clamp(22px,3.5vw,48px) max(5vw,16px);max-width:1340px}
+.lead{font-size:17px;margin-bottom:18px}
+.note{border-left:4px solid var(--red);padding:8px 14px;background:var(--soft);margin:14px 0;max-width:80ch}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.b{min-height:44px;padding:8px 14px;border:2px solid var(--ink);background:var(--bg);border-radius:6px;font-weight:600;cursor:pointer}
+.b:hover{background:var(--soft)}.b.pri{background:var(--ink);color:var(--bg)}.b.red{background:var(--red);border-color:var(--red);color:#fff}
+.b:disabled{opacity:.4;cursor:default}
+select,input[type=number],input[type=text]{min-height:44px;font-size:16px;padding:6px 10px;border:2px solid var(--line);border-radius:6px;background:var(--bg)}
+input[type=number]{width:80px}
+label.f{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+/* laboratorio */
+.lab{border:2px solid var(--ink);border-radius:10px;overflow:hidden;margin:16px 0 26px}
+.pl-bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:2px solid var(--ink);background:var(--soft)}
+.pl-opts,.pl-btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.spd{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
+.spd input{width:90px;accent-color:var(--red)}
+.pl-grid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr)}
+@media(max-width:860px){.pl-grid{grid-template-columns:minmax(0,1fr)}}
+.pl-code{border-right:2px solid var(--line);background:var(--codebg);padding:12px 0}
+@media(max-width:860px){.pl-code{border-right:0;border-bottom:2px solid var(--line)}}
+.ttl{font-size:13px;font-weight:700;color:var(--mut);padding:0 14px 6px}
+.pl-code pre{margin:0;font-size:13.5px;line-height:1.6;overflow-x:auto}
+.ln{display:block;padding:0 14px 0 0;white-space:pre;border-left:5px solid transparent;transition:background .2s}
+.ln i{display:inline-block;width:34px;text-align:right;padding-right:12px;color:var(--mut);font-style:normal;user-select:none}
+.ln.on{background:var(--redsoft);border-left-color:var(--red)}
+.ln.on i{color:var(--red);font-weight:600}
+.k{color:light-dark(#0b50a0,#7fb4ff);font-weight:600}.n{color:var(--red)}.c{color:var(--mut);font-style:italic}.s{color:light-dark(#7a3e00,#f0b070)}
+.pl-viz{padding:14px;display:flex;flex-direction:column;gap:14px;min-height:300px}
+.pl-msg{display:flex;gap:14px;align-items:flex-start;padding:14px;border-top:2px solid var(--ink);min-height:74px}
+.pl-k{flex:none;font-weight:800;font-stretch:112%;background:var(--ink);color:var(--bg);padding:4px 10px;border-radius:4px;font-size:14px;white-space:nowrap}
+.pl-msg p{margin:0;font-size:16.5px;max-width:none}
+.pl-scrub{display:block;width:100%;margin:0;accent-color:var(--red);height:22px}
+.vz2{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;align-items:start}
+/* stack */
+.stk-h,.con-h,.box-h{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--mut);margin-bottom:6px}
+.stk{display:flex;flex-direction:column;gap:5px;max-height:360px;overflow-y:auto;padding:4px}
+.fr{border:2px solid var(--ink);border-radius:6px;padding:6px 10px;background:var(--bg);font-size:14px;position:relative}
+.fr b{font-family:"JetBrains Mono",monospace;font-size:14px}
+.fr .vars{display:inline-flex;gap:6px;margin-left:8px;flex-wrap:wrap}
+.fr .vars span{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:var(--soft);padding:0 6px;border-radius:3px}
+.fr em{display:block;font-style:normal;color:var(--mut);font-size:13px}
+.fr strong{display:block;color:var(--red);font-size:14px}
+.fr.main{border-style:dashed;border-color:var(--g2);color:var(--mut)}
+.fr.top{border-color:var(--red);box-shadow:4px 4px 0 var(--red)}
+.fr.top::after{content:"cima";position:absolute;right:8px;top:6px;font-size:11px;font-weight:700;color:var(--red)}
+.fr.ret{background:var(--redsoft)}
+.fr.new{animation:drop .35s ease-out}
+@keyframes drop{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.fr.new{animation:none}*{transition:none!important}}
+.con pre{margin:0;background:#111;color:#eee;border-radius:6px;padding:10px 12px;min-height:90px;max-height:220px;overflow:auto;font-size:13.5px;white-space:pre-wrap}
+.con .cur{color:var(--red)}
+.big{font-family:"JetBrains Mono",monospace;font-size:clamp(15px,2vw,19px);background:var(--soft);border-radius:6px;padding:10px 12px;overflow-x:auto;white-space:nowrap}
+.badge{display:inline-block;font-size:12px;font-weight:800;padding:2px 8px;border-radius:3px;background:var(--ink);color:var(--bg);margin-right:6px}
+.badge.r{background:var(--red);color:#fff}
+/* array */
+.arr{display:flex;gap:6px;flex-wrap:wrap}
+.cell{width:54px;text-align:center}
+.cell .v{height:50px;display:grid;place-items:center;border:2px solid var(--ink);border-radius:6px;font:600 18px "JetBrains Mono",monospace;background:var(--bg)}
+.cell .i{font-size:12px;color:var(--mut)}
+.cell .p{font-size:12px;font-weight:800;color:var(--red);min-height:18px;line-height:1.2}
+.cell.off .v{border-color:var(--g2);color:var(--g2);border-style:dashed}
+.cell.cur .v{background:var(--red);border-color:var(--red);color:#fff}
+.cell.ok .v{background:var(--ink);color:var(--bg)}
+.stairs{display:flex;align-items:flex-end;gap:4px;height:150px}
+.stairs div{flex:1;max-width:46px;background:var(--g2);border-radius:4px 4px 0 0;display:grid;place-items:end center;font:600 13px "JetBrains Mono",monospace;padding-bottom:3px;color:var(--ink)}
+.stairs div.on{background:var(--red);color:#fff}.stairs div.ok{background:var(--ink);color:var(--bg)}
+/* fila */
+.fila{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;padding-top:6px}
+.scr{flex:none;width:14px;height:120px;background:var(--ink);border-radius:3px;margin-right:10px;position:relative}
+.scr span{position:absolute;left:20px;top:0;font-size:11px;font-weight:700;color:var(--mut);writing-mode:vertical-rl;transform:rotate(180deg)}
+.pers{flex:1 0 74px;max-width:110px;text-align:center;font-size:12px}
+.bub{min-height:58px;display:flex;align-items:flex-end;justify-content:center}
+.bub span{background:var(--bg);border:2px solid var(--ink);border-radius:10px;padding:3px 6px;font-size:12px;line-height:1.25;position:relative}
+.bub span::after{content:"";position:absolute;left:50%;bottom:-8px;border:6px solid transparent;border-top-color:var(--ink);transform:translateX(-50%)}
+.pers svg{width:46px;height:70px;display:block;margin:4px auto 0}
+.pers.act svg{color:var(--red)}.pers svg{color:var(--g2)}.pers.me svg{color:var(--ink)}.pers.act.me svg{color:var(--red)}
+/* matrioske */
+.dolls{display:flex;align-items:flex-end;gap:2px;min-height:210px;overflow-x:auto;padding:10px 0}
+.doll{flex:none;transition:transform .4s}
+.doll .top{transition:transform .45s;transform-origin:50% 60%}
+.doll.open .top{transform:translate(-14px,-40px) rotate(-18deg)}
+.doll.full{filter:drop-shadow(0 0 6px var(--red))}
+/* mcd */
+.tile{width:100%;max-height:300px;display:block}
+/* fib */
+.tree{width:100%;height:auto;display:block;max-height:420px}
+.cnt{display:flex;flex-wrap:wrap;gap:6px}
+.cnt span{font:13px "JetBrains Mono",monospace;padding:3px 8px;border-radius:4px;background:var(--soft)}
+.cnt span.dup{background:var(--redsoft);color:var(--red);font-weight:600}
+/* hanoi */
+.tw{width:100%;height:auto;display:block;max-height:280px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;align-items:start}
+.card{border:2px solid var(--line);border-radius:10px;padding:16px}
+.msgline{min-height:28px;font-weight:600}
+.msgline.err{color:var(--red)}
+/* errori */
+.mem{height:330px;border:3px solid var(--ink);border-radius:8px;display:flex;flex-direction:column-reverse;gap:2px;padding:4px;overflow:hidden;position:relative;background:var(--bg)}
+.mem div{flex:none;height:12px;background:var(--ink);color:var(--bg);font:10px/12px "JetBrains Mono",monospace;padding-left:6px;border-radius:2px}
+.mem.boom{border-color:var(--red);animation:shake .4s 2}
+.mem.boom div{background:var(--red)}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;font-family:"JetBrains Mono",monospace;white-space:nowrap}
+th{text-align:right;font-family:Archivo,sans-serif;border-bottom:2px solid var(--ink)}
+tr.bad td{color:var(--red);font-weight:600}
+.scroll{overflow-x:auto}
+/* quiz */
+.q{border:2px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.q pre{background:var(--codebg);padding:10px;border-radius:6px;font-size:13.5px;overflow-x:auto;margin:8px 0}
+.q .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.q .opts button{min-height:44px;padding:8px 14px;border:2px solid var(--ink);background:var(--bg);border-radius:6px;cursor:pointer;font-family:"JetBrains Mono",monospace;font-size:14px}
+.q .opts button.ok{background:var(--ink);color:var(--bg)}.q .opts button.no{background:var(--red);border-color:var(--red);color:#fff}
+.q .fb{margin-top:10px;display:none}.q.done .fb{display:block}
+.score{font-size:22px;font-weight:800;font-stretch:112%}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:16px 0}
+.rules div{border-top:6px solid var(--ink);padding-top:10px}
+.rules div.r{border-top-color:var(--red)}
+header{position:relative}
+.themebtn{position:absolute;top:22px;right:max(5vw,16px);display:inline-flex;align-items:center;gap:6px}
+.themebtn span:first-child{font-size:18px;line-height:1}
+@media(max-width:600px){.themebtn{position:static;margin-top:14px}}
+footer{padding:20px max(5vw,16px) 40px;color:var(--mut);font-size:14px;border-top:2px solid var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Funzioni ricorsive in C</h1>
+  <div class="sub">Laboratorio interattivo · Classe 3TRED · Liceo Scientifico Scienze Applicate — premi <b>Passo ▶</b> (o la freccia destra della tastiera) e guarda cosa succede nello stack.</div>
+  <button class="b themebtn" id="themeBtn" type="button" aria-label="Cambia tema chiaro/scuro"><span id="themeIco" aria-hidden="true">☾</span> <span id="themeTxt">Tema scuro</span></button>
+</header>
+<nav class="tabs" aria-label="Argomenti">
+  <button data-t="idea">L'idea</button>
+  <button data-t="conto">Conto alla rovescia</button>
+  <button data-t="fattoriale">Fattoriale e stack</button>
+  <button data-t="array">Somme e array</button>
+  <button data-t="mcd">MCD di Euclide</button>
+  <button data-t="fibonacci">Fibonacci</button>
+  <button data-t="binaria">Ricerca binaria</button>
+  <button data-t="hanoi">Torri di Hanoi</button>
+  <button data-t="errori">Errori comuni</button>
+  <button data-t="quiz">Quiz</button>
+</nav>
+
+<main>
+<section class="panel" id="idea">
+  <h2>Una funzione che chiama se stessa</h2>
+  <p class="lead">Una funzione è <b>ricorsiva</b> quando, per risolvere un problema, richiama se stessa su una versione <b>più piccola</b> dello stesso problema, finché arriva a un caso così semplice da rispondere subito.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>La matrioska</h3>
+      <p>Per sapere cosa c'è dentro apri la bambola: dentro c'è un'altra matrioska, uguale ma più piccola. Ti fermi quando trovi quella <b>piena</b>, che non si apre più.</p>
+      <div class="dolls" id="dolls"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="b pri" id="dOpen">Apri</button><button class="b" id="dClose">Richiudi</button></div>
+      <p class="msgline" id="dMsg" style="margin-top:10px"></p>
+    </div>
+    <div class="card">
+      <h3>Le due regole d'oro</h3>
+      <div class="rules" style="grid-template-columns:1fr">
+        <div class="r"><b>Caso base</b> — la situazione più semplice: la risposta è immediata e la funzione <b>non</b> si richiama. È la matrioska piena, il primo della fila.</div>
+        <div><b>Passo ricorsivo</b> — la funzione si richiama con un problema <b>più piccolo</b>, che si avvicina al caso base.</div>
+      </div>
+<pre class="big" style="white-space:pre;font-size:14px">tipo funzione(parametri) {
+    if (caso_base)
+        return risultato_semplice;   // si ferma qui
+    return ... funzione(problema_piu_piccolo) ...;
+}</pre>
+      <p style="margin-top:12px">Per scriverne una chiediti sempre: <b>1)</b> qual è il caso più semplice? <b>2)</b> come riduco il problema? <b>3)</b> mi fido che la funzione risolva la versione più piccola?</p>
+    </div>
+  </div>
+  <h2 style="margin-top:26px">La fila al cinema</h2>
+  <p>Vuoi sapere quante persone hai davanti, ma non puoi contarle. Chiedi a chi ti sta davanti, lui chiede a quello davanti a lui… Il primo della fila risponde <b>"zero!"</b> e, tornando indietro, ognuno risponde <b>"quello che mi hanno detto + 1"</b>. Nessuno conta tutta la fila: ognuno fa un pezzettino.</p>
+  <div id="pFila"></div>
+</section>
+
+<section class="panel" id="conto" hidden>
+  <h2>Conto alla rovescia: prima o dopo la chiamata?</h2>
+  <p class="lead">Ogni chiamata ricorsiva crea un nuovo <b>stack frame</b> con la sua copia di <code>n</code>. Prova le tre versioni: spostando il <code>printf</code> prima o dopo la chiamata ricorsiva l'ordine dell'output si inverte.</p>
+  <div id="pConto"></div>
+  <div class="note">Nella versione "dopo" il <code>printf</code> resta in attesa nel suo frame e viene eseguito solo <b>al ritorno</b>, quando i frame sopra sono stati tolti dallo stack (LIFO: <i>Last In, First Out</i>).</div>
+</section>
+
+<section class="panel" id="fattoriale" hidden>
+  <h2>Il fattoriale e lo stack</h2>
+  <p class="lead"><code>0! = 1</code> (caso base) e <code>n! = n · (n-1)!</code> (passo ricorsivo). All'<b>andata</b> le chiamate si impilano lasciando il calcolo a metà (<code>4 * ?</code>); al <b>ritorno</b> i frame si tolgono dalla cima uno alla volta e ognuno consegna il risultato a quello sotto.</p>
+  <div id="pFatt"></div>
+  <div class="note">Ogni frame contiene i <b>parametri</b>, le <b>variabili locali</b> e il <b>punto di ritorno</b>. Lo stack ha dimensione limitata (pochi MB): troppi frame causano uno <b>stack overflow</b>.</div>
+</section>
+
+<section class="panel" id="array" hidden>
+  <h2>Somme, massimo e stampa inversa</h2>
+  <p class="lead">Il "problema più piccolo" di un array è lo <b>stesso array con un elemento in meno</b>: il parametro <code>n</code> dice quanti elementi considerare. Le celle grigie tratteggiate sono quelle che la chiamata corrente non vede.</p>
+  <div id="pArr"></div>
+</section>
+
+<section class="panel" id="mcd" hidden>
+  <h2>Il massimo comun divisore di Euclide</h2>
+  <p class="lead">Un algoritmo di oltre 2000 anni fa, già ricorsivo: <code>mcd(a, 0) = a</code> e <code>mcd(a, b) = mcd(b, a % b)</code>. Il disegno mostra il significato geometrico: dal rettangolo <code>a × b</code> si tolgono più quadrati di lato <code>b</code> possibile; resta un rettangolo <code>b × (a % b)</code>. Il quadrato che piastrella tutto ha lato uguale all'MCD.</p>
+  <div id="pMcd"></div>
+</section>
+
+<section class="panel" id="fibonacci" hidden>
+  <h2>Fibonacci: due chiamate ricorsive</h2>
+  <p class="lead"><code>0, 1, 1, 2, 3, 5, 8, 13…</code>: ogni numero è la somma dei due precedenti. Con due chiamate ricorsive le chiamate formano un <b>albero</b>. I nodi bordati di rosso tratteggiato sono valori <b>già calcolati</b> che vengono ricalcolati: la ricorsione elegante non è sempre la più efficiente.</p>
+  <div id="pFib"></div>
+</section>
+
+<section class="panel" id="binaria" hidden>
+  <h2>La vera potenza: la ricerca binaria</h2>
+  <p class="lead">Come si cerca un nome sull'elenco telefonico? Si apre a metà e si <b>scarta metà</b> dell'elenco, poi si ripete. L'array deve essere <b>ordinato</b>. Con 1 000 000 di elementi bastano al massimo 20 chiamate.</p>
+  <div id="pBin"></div>
+</section>
+
+<section class="panel" id="hanoi" hidden>
+  <h2>Torri di Hanoi</h2>
+  <p class="lead">Sposta tutti i dischi da A a C, <b>un disco alla volta</b>, senza mai mettere un disco grande sopra uno più piccolo. Prima prova tu, poi guarda come lo risolve la ricorsione in 5 righe.</p>
+  <div class="card">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+      <h3 style="margin:0">Gioca tu</h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <label class="f">Dischi <select id="gN"><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+        <button class="b" id="gReset">Ricomincia</button>
+      </div>
+    </div>
+    <svg class="tw" id="gSvg" viewBox="0 0 600 240" role="img" aria-label="Torri di Hanoi, clicca un palo per prendere e poi un altro per posare"></svg>
+    <p class="msgline" id="gMsg"></p>
+  </div>
+  <div class="note">Ragionamento ricorsivo, "mi fido che sappia spostare <code>n-1</code> dischi": <b>1)</b> sposta <code>n-1</code> dischi da A a B usando C; <b>2)</b> sposta il disco più grande da A a C; <b>3)</b> sposta <code>n-1</code> dischi da B a C usando A. Servono <code>2ⁿ − 1</code> mosse.</div>
+  <h3 style="margin-top:22px">Guarda la ricorsione</h3>
+  <div id="pHan"></div>
+</section>
+
+<section class="panel" id="errori" hidden>
+  <h2>Errori comuni</h2>
+  <p class="lead">Senza caso base, o se il problema non si avvicina al caso base, la funzione si richiama all'infinito: come due specchi uno di fronte all'altro. Lo stack si riempie e il programma termina con <b>stack overflow</b> (<i>Segmentation fault</i>).</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Riempi lo stack</h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <select id="oKind" aria-label="Versione della funzione">
+          <option value="ok">Corretta</option>
+          <option value="nobase">Errore 1: senza caso base</option>
+          <option value="up">Errore 2: non si avvicina (n + 1)</option>
+        </select>
+        <button class="b red" id="oRun">Esegui somma(5)</button>
+      </div>
+      <pre class="big" id="oCode" style="white-space:pre;font-size:14px"></pre>
+      <div class="con" style="margin-top:10px"><div class="con-h">Output</div><pre id="oOut"></pre></div>
+    </div>
+    <div class="card">
+      <div class="box-h"><span>Memoria stack (capacità limitata)</span><span id="oDepth">0 frame</span></div>
+      <div class="mem" id="oMem"></div>
+    </div>
+  </div>
+  <h3 style="margin-top:22px">Valori troppo grandi: l'overflow di <code>int</code></h3>
+  <p>Il fattoriale cresce molto in fretta. Un <code>int</code> a 32 bit arriva al massimo a 2 147 483 647: da <code>13!</code> in poi il risultato non ci sta più. In C l'overflow di un intero con segno è <i>comportamento indefinito</i>; in pratica, con il complemento a 2, si ottengono valori senza senso, anche negativi. Per numeri grandi usa <code>long long</code> (64 bit, va bene fino a <code>20!</code>).</p>
+  <div class="scroll"><table id="ovTab"></table></div>
+</section>
+
+<section class="panel" id="quiz" hidden>
+  <h2>Mettiti alla prova</h2>
+  <p class="lead">Prevedi il comportamento del codice prima di guardare la risposta. Se sbagli, torna nella scheda giusta e rifai la simulazione passo passo.</p>
+  <p class="score" id="qScore"></p>
+  <div id="qBox"></div>
+  <button class="b" id="qReset">Ricomincia il quiz</button>
+</section>
+</main>
+<footer>Esempi tratti dalle slide "Funzioni in C" (classe 3TRED). Usa ◀ ▶ della tastiera per avanzare e la barra spaziatrice per Play/Pausa.</footer>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clone=o=>JSON.parse(JSON.stringify(o));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function hl(src){
+  const re=/(\/\/.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(int|void|char|if|else|return|for|while|const|float|long|sizeof)\b|\b(\d+)\b/g;
+  let out='',last=0,m;
+  while((m=re.exec(src))){out+=esc(src.slice(last,m.index));const t=esc(m[0]);
+    out+=m[1]?`<span class="c">${t}</span>`:m[2]?`<span class="s">${t}</span>`:m[3]?`<span class="k">${t}</span>`:`<span class="n">${t}</span>`;last=re.lastIndex}
+  return out+esc(src.slice(last));
+}
+const SPEED=[0,1500,1050,700,420,200];
+
+/* ---------- Player generico ---------- */
+const players=[];
+function Player(host,cfg){
+  host.classList.add('lab');
+  host.innerHTML=`<div class="pl-bar"><div class="pl-opts">${cfg.controls||''}</div><div class="pl-btns">
+    <button class="b" data-a="reset">Ricomincia</button><button class="b" data-a="prev" aria-label="Passo indietro">◀</button>
+    <button class="b pri" data-a="next">Passo ▶</button><button class="b" data-a="play">Play</button>
+    <label class="spd">Velocità <input type="range" min="1" max="5" value="3" data-s></label></div></div>
+    <div class="pl-grid"><div class="pl-code"><div class="ttl">Codice C</div><pre></pre></div><div class="pl-viz"></div></div>
+    <input type="range" class="pl-scrub" min="0" value="0" aria-label="Scorri i passi">
+    <div class="pl-msg"><span class="pl-k"></span><p></p></div>`;
+  const pre=$('.pl-code pre',host),viz=$('.pl-viz',host),msg=$('.pl-msg p',host),kk=$('.pl-k',host),scrub=$('.pl-scrub',host),playB=$('[data-a=play]',host),spd=$('[data-s]',host);
+  let steps=[],k=0,timer=null,tags={};
+  function setCode(src){
+    const lines=src.replace(/^\n+|\s+$/g,'').split('\n');tags={};
+    pre.innerHTML=lines.map((l,i)=>{const m=l.match(/\s*@@(\w+)\s*$/);if(m){tags[m[1]]=i;l=l.slice(0,m.index)}
+      return `<span class="ln"><i>${i+1}</i>${hl(l)||' '}</span>`}).join('');
+  }
+  function show(){
+    const s=steps[k];
+    $$('.ln.on',pre).forEach(e=>e.classList.remove('on'));
+    if(s.line!=null&&tags[s.line]!=null)pre.children[tags[s.line]].classList.add('on');
+    msg.innerHTML=s.msg;kk.textContent=`Passo ${k+1}/${steps.length}`;scrub.value=k;
+    cfg.render(s,viz,steps[k-1]||null,host);
+  }
+  function load(){stop();const c=cfg.get(host);setCode(c.code);steps=c.build();k=0;scrub.max=steps.length-1;show()}
+  function go(d){const n=Math.max(0,Math.min(steps.length-1,k+d));if(n!==k){k=n;show()}else if(d>0)stop()}
+  function stop(){clearTimeout(timer);timer=null;playB.textContent='Play'}
+  function play(){
+    if(timer){stop();return}
+    if(k>=steps.length-1){k=0;show()}
+    playB.textContent='Pausa';
+    const tick=()=>{if(k>=steps.length-1){stop();return}go(1);timer=setTimeout(tick,SPEED[spd.value])};
+    timer=setTimeout(tick,SPEED[spd.value]);
+  }
+  host.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const t=a.dataset.a;
+    if(t==='reset'){stop();k=0;show()}else if(t==='prev'){stop();go(-1)}else if(t==='next'){stop();go(1)}else if(t==='play')play()});
+  $$('.pl-opts select,.pl-opts input',host).forEach(i=>i.addEventListener('change',load));
+  scrub.addEventListener('input',()=>{stop();k=+scrub.value;show()});
+  load();
+  const api={go,play,stop,load,host};players.push(api);return api;
+}
+
+/* ---------- registratore di passi per la ricorsione ---------- */
+class Rec{
+  constructor(x={}){this.steps=[];this.stack=[{id:0,fn:'main',v:{},note:'',ret:null}];this.out='';this.x=x;this.n=0;this.calls=0}
+  call(fn,v,note=''){const f={id:++this.n,fn,v,note,ret:null};this.stack.push(f);this.calls++;return f}
+  top(){return this.stack[this.stack.length-1]}
+  snap(line,msg){this.steps.push(clone({st:this.stack,out:this.out,x:this.x,line,msg,calls:this.calls}))}
+  back(v,line,msg){const f=this.top();f.ret=v;this.snap(line,msg);this.stack.pop()}
+  print(s){this.out+=s}
+}
+function stackHTML(s,p,title='Stack delle chiamate'){
+  const prev=new Set((p?p.st:[]).map(f=>f.id));const st=s.st;
+  return `<div><div class="stk-h"><span>${title}</span><span>profondità ${st.length-1}</span></div><div class="stk">`+
+   st.slice().reverse().map((f,i)=>{
+    const cls=['fr',f.id===0?'main':'',i===0&&f.id!==0?'top':'',f.ret!=null?'ret':'',!prev.has(f.id)?'new':''].join(' ');
+    const vars=Object.entries(f.v).map(([a,b])=>`<span>${a} = ${b}</span>`).join('');
+    return `<div class="${cls}"><b>${f.fn}</b><span class="vars">${vars}</span>${f.note?`<em>${f.note}</em>`:''}${f.ret!=null?`<strong>${f.ret==='—'?'↩ return: fine della funzione':'↩ ritorna '+f.ret}</strong>`:''}</div>`}).join('')+'</div></div>';
+}
+const conHTML=(out,t='Output del programma')=>`<div class="con"><div class="con-h">${t}</div><pre>${esc(out)}<span class="cur">▌</span></pre></div>`;
+const intIn=(id,v,min,max,label)=>`<label class="f">${label} <input type="number" data-k="${id}" value="${v}" min="${min}" max="${max}"></label>`;
+const getInt=(host,k,min,max,def)=>{const e=$(`[data-k=${k}]`,host);let v=parseInt(e.value,10);if(isNaN(v))v=def;v=Math.max(min,Math.min(max,v));e.value=v;return v};
+
+/* ---------- Matrioske ---------- */
+{
+  const N=5,cols=['#e4002b','#111','#e4002b','#555','#e4002b'];let d=0;
+  const box=$('#dolls'),msg=$('#dMsg');
+  function doll(i,open,full){
+    const s=1-i*.15,w=Math.round(80*s),h=Math.round(140*s),c=cols[i];
+    return `<svg class="doll${open?' open':''}${full?' full':''}" width="${w}" height="${h}" viewBox="0 0 100 175" aria-hidden="true">
+      <path d="M12 100 Q8 168 50 172 Q92 168 88 100 Z" fill="${c}"/>
+      <path d="M18 140 Q50 152 82 140" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/>
+      <circle cx="50" cy="150" r="7" fill="#fff" opacity=".85"/>
+      <g class="top"><path d="M12 100 Q10 64 28 52 Q18 30 32 14 Q50 -4 68 14 Q82 30 72 52 Q90 64 88 100 Z" fill="${c}"/>
+      <circle cx="50" cy="36" r="17" fill="#f6dcc8"/><circle cx="44" cy="34" r="2.2" fill="#111"/><circle cx="56" cy="34" r="2.2" fill="#111"/>
+      <circle cx="41" cy="42" r="3" fill="#e4002b" opacity=".5"/><circle cx="59" cy="42" r="3" fill="#e4002b" opacity=".5"/>
+      <path d="M45 46 Q50 50 55 46" stroke="#111" stroke-width="1.6" fill="none"/>
+      <circle cx="50" cy="80" r="9" fill="#fff" opacity=".85"/><circle cx="50" cy="80" r="4" fill="${i%2?'#e4002b':'#111'}"/></g></svg>`;
+  }
+  const texts=['Una matrioska chiusa: è il problema da risolvere. Premi "Apri".',
+    'Dentro c\'è una matrioska uguale ma più piccola: <b>passo ricorsivo</b>.',
+    'Ancora una, più piccola: il problema si riduce ad ogni apertura.',
+    'Sempre più piccola: ci stiamo avvicinando al caso base.',
+    'Questa è <b>piena</b> e non si apre più: è il <b>caso base</b>. Ora si richiude tutto, dalla più piccola alla più grande: è il <b>ritorno</b>.'];
+  function draw(){box.innerHTML=Array.from({length:d+1},(_,i)=>doll(i,i<d,i===N-1)).join('');msg.innerHTML=texts[d];$('#dOpen').disabled=d>=N-1;$('#dClose').disabled=d<=0}
+  $('#dOpen').onclick=()=>{if(d<N-1){d++;draw()}};$('#dClose').onclick=()=>{if(d>0){d--;draw()}};draw();
+}
+
+/* ---------- Fila al cinema ---------- */
+const PERSON=`<svg viewBox="0 0 46 70" aria-hidden="true"><circle cx="23" cy="13" r="10" fill="currentColor"/><path d="M6 68 Q6 30 23 28 Q40 30 40 68 Z" fill="currentColor"/></svg>`;
+Player($('#pFila'),{
+  controls:intIn('n',5,2,7,'Persone in fila'),
+  get(h){const N=getInt(h,'n',2,7,5);return{code:`
+int quantiDavanti(int p) {             @@f
+    if (p == 0)                        @@if
+        return 0;    // sono il primo  @@base
+    return quantiDavanti(p - 1) + 1;   @@rec
+}`,build(){
+    const R=new Rec({N,bub:{},act:-1});const X=R.x,me=N-1;
+    R.stack[0].note=`chiama quantiDavanti(${me})`;
+    R.snap(null,`Tu sei la persona <b>${me}</b> (l'ultima). Il <b>main</b> chiama <code>quantiDavanti(${me})</code>: la persona 0 è la prima della fila.`);
+    (function q(p){
+      const f=R.call(`quantiDavanti(${p})`,{p});X.act=p;
+      X.bub[p]=p===me?'Quanti ho davanti?':'Mi chiedono…';
+      R.snap('f',`La persona <b>${p}</b> riceve la domanda: nasce un nuovo frame con <code>p = ${p}</code>.`);
+      R.snap('if',`<code>p == 0</code>? ${p===0?'<b>Sì</b>: è la prima della fila!':'No, c\'è qualcuno davanti.'}`);
+      if(p===0){X.bub[0]='Zero!';R.back(0,'base',`<span class="badge r">CASO BASE</span> La prima persona risponde subito <b>0</b> senza chiedere a nessuno. Il frame viene tolto dallo stack.`);return 0}
+      X.bub[p]='Quanti siete davanti a te?';f.note=`aspetta la risposta della persona ${p-1}`;
+      R.snap('rec',`<span class="badge">ANDATA</span> La persona ${p} non sa contare tutta la fila: chiede alla persona ${p-1} chiamando <code>quantiDavanti(${p-1})</code> e resta <b>in attesa</b>.`);
+      const r=q(p-1);X.act=p;X.bub[p]=`${r} + 1 = ${r+1}`;f.note=`ha ricevuto ${r}, calcola ${r} + 1`;
+      R.back(r+1,'rec',`<span class="badge">RITORNO</span> La persona ${p} riceve <b>${r}</b>, aggiunge 1 (cioè conta anche la persona ${p-1} che ha davanti) e risponde <b>${r+1}</b> a chi gliel'ha chiesto.`);
+      return r+1;
+    })(me);
+    X.act=-1;R.stack[0].note=`ha ricevuto ${me}`;
+    R.snap(null,`Il <b>main</b> riceve <b>${me}</b>: hai ${me} persone davanti. Ognuno ha fatto solo un pezzettino del lavoro.`);
+    return R.steps}}},
+  render(s,viz,p){
+    const X=s.x;let h=`<div><div class="box-h"><span>La fila (lo schermo è a sinistra)</span></div><div class="fila"><div class="scr"><span>SCHERMO</span></div>`;
+    for(let i=0;i<X.N;i++)h+=`<div class="pers${X.act===i?' act':''}${i===X.N-1?' me':''}"><div class="bub">${X.bub[i]?`<span>${X.bub[i]}</span>`:''}</div>${PERSON}<div>${i===X.N-1?'<b>tu</b> · ':''}p = ${i}</div></div>`;
+    viz.innerHTML=h+'</div></div>'+stackHTML(s,p);
+  }
+});
+
+/* ---------- Conto alla rovescia ---------- */
+const CONTO={
+rov:`
+void contoAllaRovescia(int n) {   @@f
+    if (n == 0) {                 @@if
+        printf("VIA!\\n");         @@via
+        return;                   @@r0
+    }
+    printf("%d\\n", n);            @@pr
+    contoAllaRovescia(n - 1);     @@rec
+}                                 @@end`,
+prima:`
+void conto(int n) {
+    if (n == 0) return;           @@if
+    printf("%d ", n);   // PRIMA  @@pr
+    conto(n - 1);                 @@rec
+}                                 @@end`,
+dopo:`
+void conto(int n) {
+    if (n == 0) return;           @@if
+    conto(n - 1);                 @@rec
+    printf("%d ", n);   // DOPO   @@pr
+}                                 @@end`};
+Player($('#pConto'),{
+  controls:`<label class="f">Versione <select data-k="v"><option value="rov">contoAllaRovescia</option><option value="prima">printf PRIMA</option><option value="dopo">printf DOPO</option></select></label>`+intIn('n',3,1,6,'n ='),
+  get(h){const v=$('[data-k=v]',h).value,N=getInt(h,'n',1,6,3),name=v==='rov'?'contoAllaRovescia':'conto';
+    return{code:CONTO[v],build(){
+      const R=new Rec();R.stack[0].note=`chiama ${name}(${N})`;
+      R.snap(null,`Il <b>main</b> sta per chiamare <code>${name}(${N})</code>. Per ora sullo stack c'è solo il suo frame.`);
+      (function f(n){
+        const fr=R.call(`${name}(${n})`,{n});
+        if(v==='rov')R.snap('f',`Nuova chiamata <code>${name}(${n})</code>: nasce un frame con la sua copia di <code>n = ${n}</code>.`);
+        R.snap('if',`Caso base? <code>${n} == 0</code> → ${n===0?'<b>vero</b>':'falso'}.`);
+        if(n===0){
+          if(v==='rov'){R.print('VIA!\n');R.snap('via','<span class="badge r">CASO BASE</span> Stampa <b>VIA!</b> e non si richiama più.');R.back('—','r0','<code>return</code>: il frame di <code>n = 0</code> viene tolto. Ora si torna indietro.');}
+          else R.back('—','if','<span class="badge r">CASO BASE</span> <code>n</code> vale 0: <code>return</code> subito, il frame viene tolto e si torna al chiamante.');
+          return;
+        }
+        const doPrint=()=>{R.print(v==='rov'?n+'\n':n+' ');R.snap('pr',v==='dopo'?`<span class="badge">RITORNO</span> Il frame con <code>n = ${n}</code> riprende dal punto in cui era rimasto ed esegue il <code>printf</code>: stampa <b>${n}</b>.`:`Stampa <b>${n}</b> <i>prima</i> di richiamarsi.`)};
+        if(v!=='dopo')doPrint();
+        fr.note=`in attesa che ${name}(${n-1}) finisca`;
+        R.snap('rec',`<span class="badge">ANDATA</span> Chiama <code>${name}(${n-1})</code>: il frame di <code>n = ${n}</code> resta sullo stack ${v==='dopo'?'con il <code>printf</code> ancora da fare':'in attesa'}.`);
+        f(n-1);fr.note='';
+        if(v==='dopo')doPrint();
+        R.back('—','end',`Fine di <code>${name}(${n})</code>: il frame viene tolto (LIFO) e si torna al chiamante.`);
+      })(N);
+      R.stack[0].note='';R.snap(null,`Il controllo torna al <b>main</b>. Output finale: <code>${esc(R.out.trim().replace(/\n/g,' '))}</code>.`);
+      return R.steps}}},
+  render(s,viz,p){viz.innerHTML=`<div class="vz2">${stackHTML(s,p)}${conHTML(s.out)}</div>`}
+});
+
+/* ---------- Fattoriale ---------- */
+function factExpr(st){
+  const fs=st.filter(f=>f.id!==0);if(!fs.length)return'';let e='';
+  for(let i=fs.length-1;i>=0;i--){const f=fs[i],n=f.v.n;
+    if(f.ret!=null)e=String(f.ret);
+    else if(i===fs.length-1)e=f.res!=null?`${n} * ${f.res}`:`fattoriale(${n})`;
+    else e=`${n} * ${/ /.test(e)?'('+e+')':e}`;}
+  return `fattoriale(${fs[0].v.n}) = ${e}`;
+}
+Player($('#pFatt'),{
+  controls:intIn('n',4,0,10,'fattoriale(n), n ='),
+  get(h){const N=getInt(h,'n',0,10,4);return{code:`
+int fattoriale(int n) {
+    if (n == 0)                     @@if
+        return 1;                   @@base
+    return n * fattoriale(n - 1);   @@rec
+}
+
+int main(void) {
+    printf("%d\\n", fattoriale(${N}));  @@main
+    return 0;
+}`,build(){
+    const R=new Rec({phase:'andata'});R.stack[0].note=`attende fattoriale(${N})`;
+    R.snap('main',`Il <b>main</b> chiama <code>fattoriale(${N})</code>.`);
+    (function f(n){
+      const fr=R.call(`fattoriale(${n})`,{n});
+      R.snap('if',`Nuovo frame con <code>n = ${n}</code>. Caso base? <code>${n} == 0</code> → ${n===0?'<b>vero</b>':'falso'}.`);
+      if(n===0){R.x.phase='ritorno';R.back(1,'base','<span class="badge r">CASO BASE</span> <code>0! = 1</code>: restituisce <b>1</b> senza richiamarsi. Da qui inizia il ritorno.');return 1}
+      fr.note=`calcolo lasciato a metà: ${n} * ?`;
+      R.snap('rec',`<span class="badge">ANDATA</span> Per calcolare <code>${n} * fattoriale(${n-1})</code> serve prima <code>fattoriale(${n-1})</code>: il frame resta <b>in attesa</b>.`);
+      const r=f(n-1);fr.res=r;fr.note=`riceve ${r}, calcola ${n} * ${r}`;
+      R.back(n*r,'rec',`<span class="badge">RITORNO</span> <code>fattoriale(${n-1})</code> ha restituito <b>${r}</b>: ora <code>${n} * ${r} = ${n*r}</code>. Il frame consegna ${n*r} a quello sotto e viene eliminato.`);
+      return n*r;
+    })(N);
+    let v=1;for(let i=2;i<=N;i++)v*=i;
+    R.stack[0].note=`riceve ${v}`;R.out=v+'\n';R.snap('main',`Il <b>main</b> riceve <b>${v}</b> e lo stampa. Fatto!`);
+    return R.steps}}},
+  render(s,viz,p){
+    const e=factExpr(s.st)||(s.out?`fattoriale = ${s.out.trim()}`:'');
+    viz.innerHTML=`<div><div class="box-h"><span>Espressione</span><span>${s.st.length>1?(s.x.phase==='andata'?'<span class="badge">ANDATA</span>':'<span class="badge r">RITORNO</span>'):''}</span></div><div class="big">${esc(e)||'&nbsp;'}</div></div><div class="vz2">${stackHTML(s,p)}${conHTML(s.out)}</div>`;
+  }
+});
+
+/* ---------- Somme e array ---------- */
+const ARRC={
+somma:`
+int somma(int n) {
+    if (n == 0) return 0;          @@base
+    return n + somma(n - 1);       @@rec
+}`,
+sommaRic:`
+int sommaRic(int arr[], int n) {
+    if (n == 0) return 0;                       @@base
+    return arr[n - 1] + sommaRic(arr, n - 1);   @@rec
+}`,
+massimo:`
+int massimo(int arr[], int n) {
+    if (n == 1) return arr[0];             @@base
+    int maxResto = massimo(arr, n - 1);    @@rec
+    return (arr[n - 1] > maxResto)         @@cmp
+           ? arr[n - 1] : maxResto;
+}`,
+stampaInversa:`
+void stampaInversa(int arr[], int n) {
+    if (n == 0) return;            @@base
+    printf("%d ", arr[n - 1]);     @@pr
+    stampaInversa(arr, n - 1);     @@rec
+}                                  @@end`};
+const parseArr=(t,def,max=8)=>{const a=String(t).split(/[ ,;]+/).map(x=>parseInt(x,10)).filter(x=>!isNaN(x)&&Math.abs(x)<1000).slice(0,max);return a.length?a:def};
+Player($('#pArr'),{
+  controls:`<label class="f">Funzione <select data-k="fn"><option value="somma">somma(5)</option><option value="sommaRic">sommaRic(voti, 4)</option><option value="massimo">massimo(v, 5)</option><option value="stampaInversa">stampaInversa(v, 5)</option></select></label>
+    <label class="f">Array <input type="text" data-k="arr" value="7, 8, 6, 9" size="14" aria-label="Valori dell'array separati da virgola"></label>`,
+  get(h){
+    const fn=$('[data-k=fn]',h).value,ai=$('[data-k=arr]',h);
+    if(h.dataset.last!==fn){ai.value=fn==='sommaRic'?'7, 8, 6, 9':'3, 9, 2, 7, 5';h.dataset.last=fn}
+    ai.disabled=fn==='somma';
+    const A=parseArr(ai.value,[7,8,6,9]),N=fn==='somma'?5:A.length,an=fn==='sommaRic'?'voti':'v';
+    return{code:ARRC[fn],build(){
+      const R=new Rec({A,fn,n:N,cur:-1,done:[],res:null});const X=R.x;
+      const lab=fn==='somma'?`somma(${N})`:`${fn}(${an}, ${N})`;
+      R.stack[0].note=`chiama ${lab}`;R.snap(null,`Il <b>main</b> chiama <code>${lab}</code>.`);
+      function rec(n){
+        const fr=R.call(fn==='somma'?`somma(${n})`:`${fn}(${an}, ${n})`,{n});X.n=n;X.cur=-1;
+        if(fn==='somma'){
+          if(n===0){R.back(0,'base','<span class="badge r">CASO BASE</span> <code>somma(0) = 0</code>: nessun gradino da salire.');return 0}
+          fr.note=`attende: ${n} + somma(${n-1})`;X.cur=n;
+          R.snap('rec',`<span class="badge">ANDATA</span> Salgo il gradino <b>${n}</b> e chiedo il resto: <code>somma(${n-1})</code>.`);
+          const r=rec(n-1);X.n=n;X.cur=n;X.done.push(n);fr.note=`${n} + ${r}`;
+          R.back(n+r,'rec',`<span class="badge">RITORNO</span> <code>${n} + ${r} = ${n+r}</code>.`);return n+r;
+        }
+        if(fn==='sommaRic'){
+          if(n===0){R.back(0,'base','<span class="badge r">CASO BASE</span> Array vuoto (<code>n = 0</code>): somma 0.');return 0}
+          X.cur=n-1;fr.note=`attende: arr[${n-1}] + sommaRic(arr, ${n-1}) = ${A[n-1]} + ?`;
+          R.snap('rec',`<span class="badge">ANDATA</span> La somma = ultimo elemento <code>arr[${n-1}] = ${A[n-1]}</code> + somma dei primi ${n-1}.`);
+          const r=rec(n-1);X.n=n;X.cur=n-1;fr.note=`${A[n-1]} + ${r}`;
+          R.back(A[n-1]+r,'rec',`<span class="badge">RITORNO</span> <code>${A[n-1]} + ${r} = ${A[n-1]+r}</code>.`);return A[n-1]+r;
+        }
+        if(fn==='massimo'){
+          if(n===1){X.cur=0;R.back(A[0],'base',`<span class="badge r">CASO BASE</span> Un solo elemento: il massimo è <code>arr[0] = ${A[0]}</code>.`);return A[0]}
+          fr.note=`attende il massimo dei primi ${n-1}`;
+          R.snap('rec',`<span class="badge">ANDATA</span> "Il più alto tra tutti" = il più alto tra <b>me</b> (<code>arr[${n-1}] = ${A[n-1]}</code>) e <b>il più alto di quelli che restano</b>.`);
+          const r=rec(n-1);X.n=n;X.cur=n-1;fr.v.maxResto=r;fr.note=`confronta ${A[n-1]} con ${r}`;
+          const m=A[n-1]>r?A[n-1]:r;
+          R.back(m,'cmp',`<span class="badge">RITORNO</span> <code>maxResto = ${r}</code>. È <code>${A[n-1]} &gt; ${r}</code>? ${A[n-1]>r?'Sì':'No'} → ritorna <b>${m}</b>.`);return m;
+        }
+        if(n===0){R.back('—','base','<span class="badge r">CASO BASE</span> <code>n = 0</code>: niente da stampare, <code>return</code>.');return}
+        X.cur=n-1;R.print(A[n-1]+' ');R.snap('pr',`Stampa l'ultimo elemento considerato: <code>arr[${n-1}] = ${A[n-1]}</code>.`);
+        fr.note=`in attesa di stampaInversa(${an}, ${n-1})`;
+        R.snap('rec',`Poi si richiama sugli altri ${n-1} elementi.`);
+        rec(n-1);X.n=n;X.cur=-1;fr.note='';
+        R.back('—','end',`Fine di <code>stampaInversa(${an}, ${n})</code>: il frame viene tolto.`);
+      }
+      const res=rec(N);X.n=N;X.cur=-1;X.res=res;R.stack[0].note=res!=null?`riceve ${res}`:'';
+      R.snap(null,res!=null?`Il <b>main</b> riceve <b>${res}</b>.`:`Fine: l'array è stato stampato al contrario: <code>${esc(R.out.trim())}</code>.`);
+      return R.steps}}},
+  render(s,viz,p){
+    const X=s.x;let top;
+    if(X.fn==='somma'){
+      top=`<div><div class="box-h"><span>La scala: somma(n) = n + somma(n-1)</span></div><div class="stairs">`+
+        Array.from({length:5},(_,i)=>i+1).map(g=>`<div class="${X.cur===g?'on':X.done.includes(g)?'ok':''}" style="height:${g*20}%">${g}</div>`).join('')+'</div></div>';
+    }else{
+      top=`<div><div class="box-h"><span>Array — la chiamata corrente vede n = ${X.n} elementi</span></div><div class="arr">`+
+        X.A.map((v,i)=>`<div class="cell${i>=X.n?' off':''}${i===X.cur?' cur':''}"><div class="p">${i===X.n-1?'n-1':''}</div><div class="v">${v}</div><div class="i">[${i}]</div></div>`).join('')+'</div></div>';
+    }
+    const right=X.fn==='stampaInversa'?conHTML(s.out):`<div><div class="con-h">Risultato</div><div class="big">${X.res!=null?X.res:'…'}</div></div>`;
+    viz.innerHTML=top+`<div class="vz2">${stackHTML(s,p)}${right}</div>`;
+  }
+});
+
+/* ---------- MCD ---------- */
+function tiles(a,b){
+  const sq=[];let r={x:0,y:0,w:a,h:b},A=a,B=b,lev=0;
+  while(B>0){const q=Math.floor(A/B),alongX=r.w===A;
+    for(let i=0;i<q;i++)sq.push(alongX?{x:r.x+i*B,y:r.y,s:B,l:lev}:{x:r.x,y:r.y+i*B,s:B,l:lev});
+    if(alongX){r.x+=q*B;r.w=A%B}else{r.y+=q*B;r.h=A%B}
+    [A,B]=[B,A%B];lev++;}
+  return sq;
+}
+Player($('#pMcd'),{
+  controls:intIn('a',48,1,300,'a =')+intIn('b',18,1,300,'b ='),
+  get(h){const a0=getInt(h,'a',1,300,48),b0=getInt(h,'b',1,300,18);return{code:`
+int mcd(int a, int b) {
+    if (b == 0) return a;     @@base
+    return mcd(b, a % b);     @@rec
+}`,build(){
+    const R=new Rec({a:a0,b:b0,lev:-1,chain:[],fin:false});const X=R.x;
+    R.stack[0].note=`chiama mcd(${a0}, ${b0})`;R.snap(null,`Il <b>main</b> chiama <code>mcd(${a0}, ${b0})</code>. A destra il rettangolo ${a0} × ${b0}.`);
+    let lev=0;
+    (function m(a,b){
+      const fr=R.call(`mcd(${a}, ${b})`,{a,b});X.chain.push(`mcd(${a}, ${b})`);
+      if(b===0){X.fin=true;X.lev=lev;R.back(a,'base',`<span class="badge r">CASO BASE</span> <code>b == 0</code>: il risultato è <code>a = ${a}</code>. Il rettangolo è stato piastrellato tutto da quadrati di lato ${a}.`);return a}
+      const q=Math.floor(a/b);X.lev=lev;
+      fr.note=`attende mcd(${b}, ${a%b})`;
+      R.snap('rec',`${a} ÷ ${b} = ${q} con resto <b>${a%b}</b>: ${q?`stacco ${q} quadrat${q===1?'o':'i'} di lato ${b}`:`${a} &lt; ${b}: nessun quadrato, i numeri si scambiano`}. Chiamo <code>mcd(${b}, ${a%b})</code>.`);
+      lev++;const r=m(b,a%b);fr.note='passa indietro il risultato';
+      R.back(r,'rec',`<span class="badge">RITORNO</span> <code>mcd(${a}, ${b})</code> non deve calcolare nulla: restituisce direttamente <b>${r}</b>.`);return r;
+    })(a0,b0);
+    let A=a0,B=b0;while(B){[A,B]=[B,A%B]}
+    R.stack[0].note=`riceve ${A}`;X.res=A;R.snap(null,`Il <b>main</b> riceve <code>mcd(${a0}, ${b0}) = ${A}</code>. Quattro righe di codice, nessun ciclo.`);
+    return R.steps}}},
+  render(s,viz,p){
+    const X=s.x,sq=tiles(X.a,X.b),shown=sq.filter(q=>q.l<=X.lev||(X.fin&&q.l<=X.lev)),last=Math.max(...sq.map(q=>q.l));
+    const fill=l=>X.fin&&l===last?'var(--red)':['light-dark(#bdbdbd,#555)','light-dark(#8a8a8a,#777)','light-dark(#d6d6d6,#3a3a3a)','light-dark(#a3a3a3,#666)'][l%4];
+    const sw=Math.max(X.a,X.b)/180;
+    const svg=`<svg class="tile" viewBox="${-sw} ${-sw} ${X.a+2*sw} ${X.b+2*sw}" role="img" aria-label="Rettangolo ${X.a} per ${X.b} diviso in quadrati">
+      <rect x="0" y="0" width="${X.a}" height="${X.b}" fill="none" stroke="currentColor" stroke-width="${sw*1.5}"/>
+      ${shown.map(q=>`<rect x="${q.x}" y="${q.y}" width="${q.s}" height="${q.s}" fill="${fill(q.l)}" stroke="var(--bg)" stroke-width="${sw}"/>`).join('')}</svg>`;
+    viz.innerHTML=`<div><div class="box-h"><span>Rettangolo ${X.a} × ${X.b}</span></div>${svg}</div>
+      <div><div class="box-h"><span>Catena delle chiamate</span></div><div class="big">${X.chain.filter(Boolean).join(' → ')}${X.res?` → <b style="color:var(--red)">${X.res}</b>`:''}</div></div>${stackHTML(s,p)}`;
+  }
+});
+
+/* ---------- Fibonacci ---------- */
+Player($('#pFib'),{
+  controls:intIn('n',4,1,6,'fib(n), n ='),
+  get(h){const N=getInt(h,'n',1,6,4);return{code:`
+int fib(int n) {
+    if (n == 0) return 0;              @@b0
+    if (n == 1) return 1;              @@b1
+    return fib(n - 1) + fib(n - 2);    @@rec
+}`,build(){
+    const nodes=[];
+    (function mk(n,d,par){const o={n,d,par,ch:[]};o.id=nodes.length;nodes.push(o);if(n>=2){o.ch=[mk(n-1,d+1,o.id),mk(n-2,d+1,o.id)].map(c=>c.id)}return o})(N,0,-1);
+    let leaf=0;(function lay(o){if(!o.ch.length)o.x=leaf++;else{o.ch.forEach(c=>lay(nodes[c]));o.x=(nodes[o.ch[0]].x+nodes[o.ch[1]].x)/2}})(nodes[0]);
+    const R=new Rec({nodes:nodes.map(o=>({n:o.n,d:o.d,x:o.x,par:o.par})),leaves:leaf,st:nodes.map(()=>''),val:nodes.map(()=>null)});const X=R.x;
+    R.stack[0].note=`chiama fib(${N})`;R.snap(null,`Il <b>main</b> chiama <code>fib(${N})</code>. L'albero si costruirà chiamata dopo chiamata.`);
+    let next=0;
+    (function f(n){
+      const id=next++;const fr=R.call(`fib(${n})`,{n});X.st[id]='act';
+      if(n<2){X.st[id]='done';X.val[id]=n;R.back(n,n===0?'b0':'b1',`<span class="badge r">CASO BASE</span> <code>fib(${n}) = ${n}</code>.`);return n}
+      X.st[id]='act';fr.note=`attende fib(${n-1}) + fib(${n-2})`;
+      R.snap('rec',`<code>fib(${n})</code> ha bisogno di <b>due</b> risultati: prima chiama <code>fib(${n-1})</code>.`);
+      X.st[id]='wait';const a=f(n-1);X.st[id]='act';fr.note=`fib(${n-1}) = ${a}, attende fib(${n-2})`;
+      R.snap('rec',`<code>fib(${n-1})</code> ha restituito <b>${a}</b>. Ora la seconda chiamata: <code>fib(${n-2})</code>.`);
+      X.st[id]='wait';const b=f(n-2);X.st[id]='done';X.val[id]=a+b;fr.note=`${a} + ${b}`;
+      R.back(a+b,'rec',`<span class="badge">RITORNO</span> <code>fib(${n}) = ${a} + ${b} = ${a+b}</code>.`);return a+b;
+    })(N);
+    R.stack[0].note='';R.snap(null,`Risultato: <code>fib(${N}) = ${X.val[0]}</code> con <b>${R.calls}</b> chiamate in tutto. Per <code>fib(40)</code> le chiamate sarebbero oltre 300 milioni!`);
+    return R.steps}}},
+  render(s,viz,p){
+    const X=s.x,W=X.leaves*64,maxD=Math.max(...X.nodes.map(o=>o.d)),H=(maxD+1)*70+20;
+    const pos=o=>[o.x*64+32,o.d*70+32];const seen={};const dup=X.nodes.map((o,i)=>{if(X.st[i]!=='done')return false;const d=seen[o.n];seen[o.n]=true;return !!d&&o.n>=0});
+    let g='';
+    X.nodes.forEach((o,i)=>{if(!X.st[i]||o.par<0)return;const[a,b]=pos(X.nodes[o.par]),[c,d]=pos(o);g+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${X.st[i]!=='done'?'var(--red)':'var(--g2)'}" stroke-width="${X.st[i]!=='done'?3:2}"/>`});
+    X.nodes.forEach((o,i)=>{const st=X.st[i];if(!st)return;const[x,y]=pos(o);
+      const fill=st==='act'?'var(--red)':st==='wait'?'var(--bg)':'var(--ink)',tc=st==='wait'?'currentColor':st==='act'?'#fff':'var(--bg)';
+      g+=`<circle cx="${x}" cy="${y}" r="23" fill="${fill}" stroke="${dup[i]?'var(--red)':st==='wait'?'var(--red)':'var(--ink)'}" stroke-width="${dup[i]?4:2.5}" ${dup[i]?'stroke-dasharray="5 3"':''}/>
+      <text x="${x}" y="${y+(X.val[i]!=null?-2:5)}" text-anchor="middle" font-size="13" font-weight="700" fill="${tc}" font-family="JetBrains Mono,monospace">f(${o.n})</text>
+      ${X.val[i]!=null?`<text x="${x}" y="${y+13}" text-anchor="middle" font-size="11" fill="${tc}" font-family="JetBrains Mono,monospace">=${X.val[i]}</text>`:''}`});
+    const cnt={};X.nodes.forEach((o,i)=>{if(X.st[i])cnt[o.n]=(cnt[o.n]||0)+1});
+    const cntH=Object.keys(cnt).sort((a,b)=>b-a).map(n=>`<span class="${cnt[n]>1?'dup':''}">fib(${n}) × ${cnt[n]}</span>`).join('');
+    viz.innerHTML=`<div><div class="box-h"><span>Albero delle chiamate</span><span>${s.calls} chiamate</span></div><svg class="tree" viewBox="0 0 ${W} ${H}" role="img" aria-label="Albero delle chiamate di fib">${g}</svg></div>
+     <div><div class="box-h"><span>Quante volte viene chiamata ogni fib(k)</span></div><div class="cnt">${cntH}</div></div>${stackHTML(s,p)}`;
+  }
+});
+
+/* ---------- Ricerca binaria ricorsiva ---------- */
+Player($('#pBin'),{
+  controls:`<label class="f">Array ordinato <input type="text" data-k="arr" value="2, 5, 8, 12, 16, 23, 38, 56, 72" size="24" aria-label="Valori ordinati"></label>`+intIn('x',23,-999,999,'Cerco x ='),
+  get(h){
+    const A=parseArr($('[data-k=arr]',h).value,[2,5,8,12,16,23,38,56,72],10).sort((a,b)=>a-b);$('[data-k=arr]',h).value=A.join(', ');
+    const x=getInt(h,'x',-999,999,23);
+    return{code:`
+// arr deve essere ORDINATO
+int cerca(int arr[], int sx, int dx, int x) {
+    if (sx > dx) return -1;                  @@nf
+    int m = (sx + dx) / 2;                   @@m
+    if (arr[m] == x) return m;               @@eq
+    if (x < arr[m])                          @@lt
+        return cerca(arr, sx, m - 1, x);     @@left
+    return cerca(arr, m + 1, dx, x);         @@right
+}`,build(){
+      const R=new Rec({A,x,sx:-1,dx:-1,m:-1,found:-2});const X=R.x;
+      R.stack[0].note=`chiama cerca(arr, 0, ${A.length-1}, ${x})`;R.snap(null,`Cerco <b>${x}</b> nell'array ordinato: prima chiamata <code>cerca(arr, 0, ${A.length-1}, ${x})</code>.`);
+      const res=(function c(sx,dx){
+        const fr=R.call(`cerca(${sx}, ${dx})`,{sx,dx});X.sx=sx;X.dx=dx;X.m=-1;
+        R.snap('nf',`Intervallo <code>[${sx} … ${dx}]</code>. È vuoto (<code>sx &gt; dx</code>)? ${sx>dx?'<b>Sì</b>':'No'}.`);
+        if(sx>dx){X.found=-1;R.back(-1,'nf',`<span class="badge r">CASO BASE</span> Intervallo vuoto: <b>${x}</b> non c'è, ritorna <b>-1</b>.`);return -1}
+        const m=Math.floor((sx+dx)/2);X.m=m;fr.v.m=m;
+        R.snap('m',`Elemento centrale: <code>m = (${sx} + ${dx}) / 2 = ${m}</code>, <code>arr[${m}] = ${A[m]}</code>.`);
+        if(A[m]===x){X.found=m;R.back(m,'eq',`<span class="badge r">CASO BASE</span> <code>arr[${m}] == ${x}</code>: <b>trovato</b> in posizione ${m}!`);return m}
+        R.snap('lt',`<code>${x} &lt; ${A[m]}</code>? ${x<A[m]?'Sì: cerco nella metà <b>sinistra</b>.':'No: cerco nella metà <b>destra</b>.'}`);
+        fr.note='attende la risposta della metà';
+        const r=x<A[m]?c(sx,m-1):c(m+1,dx);
+        X.sx=sx;X.dx=dx;X.m=m;fr.note='passa indietro il risultato';
+        R.back(r,x<A[m]?'left':'right',`<span class="badge">RITORNO</span> La chiamata <code>cerca(${sx}, ${dx})</code> restituisce semplicemente <b>${r}</b>.`);return r;
+      })(0,A.length-1);
+      X.sx=-1;X.dx=-1;X.m=-1;R.stack[0].note=`riceve ${res}`;
+      R.snap(null,res>=0?`Risultato: <b>${x}</b> si trova in posizione <b>${res}</b>, con ${R.calls} chiamate.`:`Risultato <b>-1</b>: ${x} non è presente (${R.calls} chiamate).`);
+      return R.steps}}},
+  render(s,viz,p){
+    const X=s.x;
+    const cells=X.A.map((v,i)=>{const out=X.sx>=0&&(i<X.sx||i>X.dx);const lab=[i===X.sx?'sx':'',i===X.m?'m':'',i===X.dx?'dx':''].filter(Boolean).join(' ');
+      return `<div class="cell${out?' off':''}${i===X.m?' cur':''}${i===X.found?' ok':''}"><div class="p">${lab}</div><div class="v">${v}</div><div class="i">[${i}]</div></div>`}).join('');
+    viz.innerHTML=`<div><div class="box-h"><span>Cerco x = ${X.x}</span><span>${X.sx>=0?`intervallo [${X.sx} … ${X.dx}]`:''}</span></div><div class="arr">${cells}</div></div>${stackHTML(s,p)}`;
+  }
+});
+
+/* ---------- Torri di Hanoi ---------- */
+function towersSVG(pegs,n,opt={}){
+  const px=[100,300,500],base=220,dh=Math.min(24,150/n);
+  let g=`<rect x="10" y="${base}" width="580" height="12" rx="3" fill="currentColor"/>`;
+  px.forEach((x,i)=>{g+=`<rect x="${x-4}" y="40" width="8" height="${base-40}" rx="3" fill="var(--g2)"/><text x="${x}" y="30" text-anchor="middle" font-size="20" font-weight="800" fill="currentColor" font-family="Archivo,sans-serif">${'ABC'[i]}</text>`});
+  pegs.forEach((pg,i)=>pg.forEach((d,j)=>{
+    const w=40+d*(140/n),lifted=opt.sel===i&&j===pg.length-1,y=lifted?44:base-(j+1)*dh,L=30+d*(40/n);
+    const hot=opt.hot===d;
+    g+=`<rect x="${px[i]-w/2}" y="${y}" width="${w}" height="${dh-2}" rx="${(dh-2)/2}" fill="hsl(350 ${hot?95:70}% ${hot?46:L}%)" stroke="${hot||lifted?'currentColor':'none'}" stroke-width="2.5"/>
+      <text x="${px[i]}" y="${y+dh/2+3}" text-anchor="middle" font-size="${Math.min(13,dh-6)}" font-weight="700" fill="#fff" font-family="JetBrains Mono,monospace">${d}</text>`}));
+  if(opt.click)px.forEach((x,i)=>{g+=`<rect class="hit" data-p="${i}" x="${x-100}" y="0" width="200" height="240" fill="transparent" style="cursor:pointer"/>`});
+  return g;
+}
+{
+  let n=3,pegs,sel=null,moves=0;const svg=$('#gSvg'),msg=$('#gMsg');
+  function reset(){n=+$('#gN').value;pegs=[Array.from({length:n},(_,i)=>n-i),[],[]];sel=null;moves=0;draw(`Mosse: 0 · minimo possibile: ${2**n-1}. Clicca un palo per prendere il disco in cima.`)}
+  function draw(t,err){svg.innerHTML=towersSVG(pegs,n,{sel,click:true});msg.textContent=t;msg.className='msgline'+(err?' err':'')}
+  svg.addEventListener('click',e=>{const h=e.target.closest('[data-p]');if(!h)return;const i=+h.dataset.p;
+    if(sel===null){if(!pegs[i].length)return draw('Quel palo è vuoto: scegli un palo con dei dischi.',true);sel=i;return draw(`Hai preso il disco ${pegs[i][pegs[i].length-1]}. Ora clicca il palo di destinazione.`)}
+    if(i===sel){sel=null;return draw(`Disco rimesso giù. Mosse: ${moves}.`)}
+    const d=pegs[sel][pegs[sel].length-1],t=pegs[i][pegs[i].length-1];
+    if(t!==undefined&&t<d){const s=sel;sel=null;return draw(`Mossa vietata: il disco ${d} non può stare sopra il disco ${t}, più piccolo. (Rimesso su ${'ABC'[s]})`,true)}
+    pegs[i].push(pegs[sel].pop());sel=null;moves++;
+    if(pegs[2].length===n)draw(moves===2**n-1?`Perfetto! Hai risolto in ${moves} mosse, il minimo possibile (2^${n} − 1 = ${2**n-1}).`:`Risolto in ${moves} mosse. Il minimo è ${2**n-1}: la ricorsione ci riesce sempre. Riprova!`);
+    else draw(`Mosse: ${moves} · minimo possibile: ${2**n-1}.`)});
+  $('#gN').onchange=reset;$('#gReset').onclick=reset;reset();
+}
+Player($('#pHan'),{
+  controls:`<label class="f">Dischi <select data-k="n"><option>2</option><option selected>3</option><option>4</option></select></label>`,
+  get(h){const N=+$('[data-k=n]',h).value;return{code:`
+void hanoi(int n, char da, char a, char aux) {
+    if (n == 0) return;                                @@base
+    hanoi(n - 1, da, aux, a);                          @@r1
+    printf("Sposta disco %d da %c a %c\\n", n, da, a);  @@mv
+    hanoi(n - 1, aux, a, da);                          @@r2
+}                                                      @@end`,build(){
+    const R=new Rec({N,pegs:[Array.from({length:N},(_,i)=>N-i),[],[]],hot:0,mv:0});const X=R.x,P={A:0,B:1,C:2};
+    R.stack[0].note=`chiama hanoi(${N}, 'A', 'C', 'B')`;R.snap(null,`Il <b>main</b> chiama <code>hanoi(${N}, 'A', 'C', 'B')</code>: sposta ${N} dischi da A a C usando B d'appoggio.`);
+    (function hn(n,da,a,aux){
+      const fr=R.call(`hanoi(${n}, ${da}, ${a}, ${aux})`,{n});
+      if(n===0){X.hot=0;R.back('—','base','<span class="badge r">CASO BASE</span> 0 dischi da spostare: non c\'è niente da fare, <code>return</code>.');return}
+      X.hot=0;fr.note=`1) sposta ${n-1} dischi ${da}→${aux}`;
+      R.snap('r1',`Per spostare ${n} dischi da ${da} a ${a}, prima sposto i <b>${n-1}</b> dischi sopra da ${da} a ${aux} (mi fido della ricorsione).`);
+      hn(n-1,da,aux,a);
+      X.pegs[P[a]].push(X.pegs[P[da]].pop());X.hot=n;X.mv++;R.print(`Sposta disco ${n} da ${da} a ${a}\n`);fr.note=`2) disco ${n}: ${da}→${a}`;
+      R.snap('mv',`Ora il disco <b>${n}</b> è libero: lo sposto da ${da} a ${a}. (mossa ${X.mv})`);
+      X.hot=0;fr.note=`3) sposta ${n-1} dischi ${aux}→${a}`;
+      R.snap('r2',`Infine sposto i <b>${n-1}</b> dischi da ${aux} a ${a}, sopra il disco ${n}.`);
+      hn(n-1,aux,a,da);fr.note='';
+      R.back('—','end',`<code>hanoi(${n}, ${da}, ${a}, ${aux})</code> ha finito: ${n} dischi sono su ${a}.`);
+    })(N,'A','C','B');
+    R.stack[0].note='';R.snap(null,`Fatto in <b>${X.mv}</b> mosse = 2<sup>${N}</sup> − 1. Con 64 dischi servirebbero oltre 18 miliardi di miliardi di mosse!`);
+    return R.steps}}},
+  render(s,viz,p){viz.innerHTML=`<svg class="tw" viewBox="0 0 600 240" role="img" aria-label="Torri">${towersSVG(s.x.pegs,s.x.N,{hot:s.x.hot})}</svg><div class="vz2">${stackHTML(s,p)}${conHTML(s.out,`Mosse (${s.x.mv})`)}</div>`;const c=$('.con pre',viz);c.scrollTop=c.scrollHeight}
+});
+
+/* ---------- Errori: stack overflow ---------- */
+{
+  const CODES={ok:`int somma(int n) {
+    if (n == 0) return 0;
+    return n + somma(n - 1);
+}`,nobase:`int somma(int n) {
+    // manca il caso base!
+    return n + somma(n - 1);
+}`,up:`int somma(int n) {
+    if (n == 0) return 0;
+    return n + somma(n + 1);  // n cresce!
+}`};
+  const CAP=24,mem=$('#oMem'),out=$('#oOut'),dep=$('#oDepth');let timer=null;
+  const show=()=>{$('#oCode').innerHTML=CODES[$('#oKind').value].split('\n').map(hl).join('\n')};
+  function reset(){clearInterval(timer);mem.innerHTML='';mem.classList.remove('boom');out.textContent='';dep.textContent='0 frame'}
+  $('#oKind').onchange=()=>{reset();show()};
+  $('#oRun').onclick=()=>{
+    reset();const k=$('#oKind').value,ev=[];
+    if(k==='ok'){for(let n=5;n>=0;n--)ev.push(['push',n]);for(let n=0;n<=5;n++)ev.push(['pop',n])}
+    else{let n=5;for(let i=0;i<=CAP;i++){ev.push(['push',n]);n+=k==='up'?1:-1}ev.push(['boom'])}
+    let i=0,sum=0;out.textContent='$ ./somma\n';
+    timer=setInterval(()=>{
+      const e=ev[i++];if(!e){clearInterval(timer);return}
+      if(e[0]==='push'){const d=document.createElement('div');d.textContent=`somma(n = ${e[1]})`;mem.appendChild(d)}
+      else if(e[0]==='pop'){sum+=e[1];mem.lastChild?.remove();if(!mem.children.length)out.textContent+=`somma(5) = ${sum}\nFine: tutti i frame sono stati liberati.`}
+      else{mem.classList.add('boom');out.textContent+='Segmentation fault (core dumped)\nLo stack è pieno: stack overflow!';clearInterval(timer)}
+      dep.textContent=`${mem.children.length} frame`;
+    },matchMedia('(prefers-reduced-motion: reduce)').matches?30:150);
+  };
+  show();
+  let rows='<tr><th>n</th><th>n! esatto (long long)</th><th>con int a 32 bit</th></tr>',f=1n;
+  for(let n=1;n<=20;n++){f*=BigInt(n);const i32=BigInt.asIntN(32,f);if(n>=8)rows+=`<tr class="${i32!==f?'bad':''}"><td>${n}</td><td>${f.toLocaleString('it-IT')}</td><td>${i32.toLocaleString('it-IT')}${i32!==f?' ✗':''}</td></tr>`}
+  $('#ovTab').innerHTML=rows;
+}
+
+/* ---------- Quiz ---------- */
+{
+  const Q=[
+    {t:'Cosa stampa <code>conto(3)</code>?',c:`void conto(int n) {
+    if (n == 0) return;
+    conto(n - 1);
+    printf("%d ", n);
+}`,o:['3 2 1','1 2 3','3 2 1 0','0 1 2 3'],a:1,e:'Il printf viene dopo la chiamata ricorsiva: ogni frame stampa solo al ritorno, quindi dal frame più in alto (n = 1) al più basso (n = 3).'},
+    {t:'Durante <code>fattoriale(4)</code>, quanti frame di <code>fattoriale</code> ci sono al massimo contemporaneamente sullo stack?',o:['4','5','1','24'],a:1,e:'fattoriale(4), (3), (2), (1) e (0): cinque frame impilati prima che il caso base inizi il ritorno.'},
+    {t:'Cosa succede eseguendo questa funzione?',c:`int somma(int n) {
+    return n + somma(n - 1);
+}`,o:['Restituisce 0','Ciclo infinito senza errori','Stack overflow','Errore di compilazione'],a:2,e:'Manca il caso base: ogni chiamata aggiunge un frame finché lo stack si riempie (Segmentation fault). Compila senza errori!'},
+    {t:'Quante chiamate in tutto esegue <code>mcd(48, 18)</code>?',o:['3','4','6','18'],a:1,e:'mcd(48,18) → mcd(18,12) → mcd(12,6) → mcd(6,0): quattro chiamate, l\'ultima è il caso base.'},
+    {t:'In <code>fib(4)</code>, quante volte viene chiamata <code>fib(2)</code>?',o:['1','2','3','4'],a:1,e:'Una volta dentro fib(3) e una dentro fib(4) direttamente: è il ricalcolo che rende Fibonacci ricorsivo lento.'},
+    {t:'Quante mosse servono per risolvere le Torri di Hanoi con 4 dischi?',o:['8','15','16','31'],a:1,e:'Con n dischi servono 2ⁿ − 1 mosse: 2⁴ − 1 = 15.'},
+    {t:'Cosa stampa <code>stampaInversa(v, 5)</code> con <code>v = {3, 9, 2, 7, 5}</code>?',o:['3 9 2 7 5','5 7 2 9 3','9 7 5 3 2','5'],a:1,e:'Ogni chiamata stampa arr[n-1] e poi si richiama sui primi n-1 elementi: si parte dall\'ultimo.'},
+    {t:'Ricerca binaria su un array ordinato di 1 000 000 di elementi: quante chiamate al massimo?',o:['1 000 000','500 000','1 000','20'],a:3,e:'Ad ogni chiamata il problema si dimezza: 2²⁰ ≈ 1 000 000, quindi circa 20 chiamate.'}];
+  let ans=[];const box=$('#qBox'),sc=$('#qScore');
+  function draw(){
+    box.innerHTML=Q.map((q,i)=>`<div class="q${ans[i]!=null?' done':''}"><b>${i+1}.</b> ${q.t}${q.c?`<pre>${q.c.split('\n').map(hl).join('\n')}</pre>`:''}<div class="opts">${q.o.map((o,j)=>`<button data-q="${i}" data-o="${j}" class="${ans[i]!=null?(j===q.a?'ok':j===ans[i]?'no':''):''}" ${ans[i]!=null?'disabled':''}>${esc(o)}</button>`).join('')}</div><div class="fb">${ans[i]===q.a?'<b>Giusto!</b> ':'<b style="color:var(--red)">Non proprio.</b> '}${q.e}</div></div>`).join('');
+    const done=ans.filter(x=>x!=null).length,ok=Q.filter((q,i)=>ans[i]===q.a).length;
+    sc.textContent=`Punteggio: ${ok} / ${Q.length}${done<Q.length?` · risposte date: ${done}`:ok===Q.length?' · Perfetto!':''}`;
+  }
+  box.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;ans[+b.dataset.q]=+b.dataset.o;draw()});
+  $('#qReset').onclick=()=>{ans=[];draw()};draw();
+}
+
+
+/* ---------- Tema chiaro/scuro ---------- */
+{
+  const root=document.documentElement,btn=$('#themeBtn');
+  const sys=()=>{try{return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){return 'light'}};
+  let saved=null;try{saved=localStorage.getItem('tema')}catch(e){}
+  const cur=()=>root.dataset.theme||sys();
+  function apply(t){root.dataset.theme=t;const d=t==='dark';$('#themeIco').textContent=d?'☀':'☾';$('#themeTxt').textContent=d?'Tema chiaro':'Tema scuro';btn.setAttribute('aria-pressed',String(d))}
+  apply(saved||cur());
+  btn.addEventListener('click',()=>{const t=cur()==='dark'?'light':'dark';apply(t);try{localStorage.setItem('tema',t)}catch(e){}});
+}
+/* ---------- Schede e tastiera ---------- */
+const panels=$$('.panel'),tabs=$$('.tabs button');
+function showTab(id){
+  if(!panels.some(p=>p.id===id))id=panels[0].id;
+  panels.forEach(p=>p.hidden=p.id!==id);tabs.forEach(t=>t.setAttribute('aria-selected',String(t.dataset.t===id)));
+  players.forEach(p=>p.stop());
+}
+tabs.forEach(t=>t.addEventListener('click',()=>{try{history.replaceState(null,'','#'+t.dataset.t)}catch(e){}showTab(t.dataset.t);window.scrollTo({top:0})}));
+addEventListener('hashchange',()=>showTab(location.hash.slice(1)));
+showTab(location.hash.slice(1));
+addEventListener('keydown',e=>{
+  if(e.target.closest('input,select,textarea,button'))if(e.key===' '||e.target.closest('input,select,textarea'))return;
+  const p=players.find(p=>!p.host.closest('.panel').hidden);if(!p)return;
+  if(e.key==='ArrowRight'){p.stop();p.go(1);e.preventDefault()}
+  else if(e.key==='ArrowLeft'){p.stop();p.go(-1);e.preventDefault()}
+  else if(e.key===' '){p.play();e.preventDefault()}
+});
+}
+</script>
+</body>
+</html>

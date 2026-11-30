@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio errori di trasmissione</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning lab for third-year IT students: clear, precise, hands-on
+   IDEA a telegraph paper tape: bits are cells that travel sender → noisy channel → receiver
+   PICTURE each lab's live strip, division or grid drawn large; students click bits to add noise
+   COLOUR white ground, ink, the course blue #0b5ea8 band, tape-yellow data bits, blue check bits, red errors
+   TYPE Space Grotesk for text + JetBrains Mono for bits
+   LAYOUT blue band with tabs; each lab = stations column + rule/challenge aside; one column below 900px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1117);--ink:light-dark(#111418,#e8edf3);--mute:light-dark(#57606a,#9aa5b1);--line:light-dark(#d6dbe1,#2b333d);--panel:light-dark(#f3f5f8,#151b23);--band:light-dark(#0b5ea8,#0a3a6b);--tape:light-dark(#fff0a3,#3b3512);--tapeInk:light-dark(#3d3200,#fff3b8);--chk:light-dark(#1d4ed8,#86a8ff);--chkBg:light-dark(#dfe8ff,#18264a);--err:light-dark(#d61f45,#ff6f8e);--errBg:light-dark(#ffe1e7,#4a1422);--ok:light-dark(#0a7a52,#4fdca0);--okBg:light-dark(#dcf5ea,#0f3326);--mono:"JetBrains Mono",ui-monospace,Consolas,monospace;--sans:"Space Grotesk",system-ui,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:#fff;padding-bottom:0}
+.top h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.tophead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.themebtn{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.1);color:#fff;font:600 15px var(--sans);cursor:pointer}
+.themebtn:hover{background:rgba(255,255,255,.22)}
+.themebtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.themebtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.themebtn .ic-sun{display:none}
+.themebtn.dark .ic-sun{display:inline}
+.themebtn.dark .ic-moon{display:none}
+@media(max-width:600px){.tophead{flex-direction:column-reverse;gap:10px}.themebtn{align-self:flex-end}}
+.top p{margin:0 0 22px;max-width:62ch;color:#dbeafe;font-size:17px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:0}
+.tabs a{flex:none;color:#fff;text-decoration:none;font-weight:600;padding:12px 18px;border-radius:12px 12px 0 0;min-height:44px}
+.tabs a:hover{background:rgba(255,255,255,.12)}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.tabs a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:28px;align-items:start}
+.lab[hidden]{display:none}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+h3{font-size:18px;margin:0 0 10px}
+.lead{margin:0 0 18px;color:var(--mute);max-width:70ch}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:0 0 16px}
+.ctrl label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
+input[type=text]{font:600 18px var(--mono);letter-spacing:.08em;padding:9px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:15ch;min-height:44px}
+input.wide{width:min(30ch,100%)}
+input.num{width:6ch}
+input:focus-visible,.btn:focus-visible,.bit:focus-visible,.seg input:focus-visible+label{outline:3px solid var(--chk);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px var(--sans);cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--band);border-color:var(--band);color:#fff}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn[hidden]{display:none}
+.seg{display:inline-flex;border:2px solid var(--line);border-radius:10px;padding:2px;margin:0}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{padding:8px 16px;border-radius:8px;cursor:pointer;color:var(--ink);font-weight:600;min-height:40px;display:grid;place-items:center}
+.seg input:checked+label{background:var(--band);color:#fff}
+.chk-l{display:flex!important;align-items:center;gap:8px;min-height:44px;color:var(--ink)!important;font-size:15px!important}
+.chk-l input{width:20px;height:20px;accent-color:var(--band)}
+.station{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--panel);margin-bottom:12px}
+.station h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.station h3 small{font-weight:400;color:var(--mute);font-size:14px}
+.noise{width:46px;height:16px;flex:none}
+.noise path{fill:none;stroke:var(--err);stroke-width:2.5}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.plus{font:700 20px var(--mono);color:var(--mute);padding:0 4px}
+.bit{width:44px;height:44px;display:inline-grid;place-items:center;font:700 20px/1 var(--mono);border:2px solid color-mix(in srgb,var(--tapeInk) 30%,transparent);background:var(--tape);color:var(--tapeInk);border-radius:8px;padding:0;transition:transform .15s,background .15s}
+button.bit{cursor:pointer}
+button.bit:hover{transform:translateY(-2px)}
+.bit.chk{background:var(--chkBg);color:var(--chk);border-color:var(--chk)}
+.bit.bad{background:var(--err);color:#fff;border-color:var(--err)}
+.bit.hl{border-color:var(--err);border-width:3px}
+.bit.dim{opacity:.35}
+.bit.cand{outline:3px dashed var(--err);outline-offset:2px}
+.bit.fix{outline:4px solid var(--ok);outline-offset:2px}
+.strip{display:grid;grid-template-columns:5.5em repeat(var(--n),44px);gap:6px;align-items:center;width:max-content}
+.lbl{font-weight:600;color:var(--mute);font-size:14px}
+.big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:14px 0 0}
+.big b{font:700 clamp(34px,5vw,48px)/1 var(--mono);color:var(--err)}
+.big span{color:var(--mute)}
+.note{color:var(--mute);margin:10px 0 0;font-size:15px}
+.note.err{color:var(--err)}
+.verdict{padding:12px 14px;border-radius:10px;font-weight:500;margin-top:12px}
+.v-ok{background:var(--okBg);color:var(--ok)}
+.v-err{background:var(--errBg);color:var(--err)}
+.v-warn{background:var(--tape);color:var(--tapeInk)}
+.verdict:empty{display:none}
+.mono,code{font-family:var(--mono)}
+code{overflow-wrap:anywhere;background:var(--panel);padding:1px 6px;border-radius:5px}
+.chkT{color:var(--chk);font-weight:700}
+.scroll{overflow-x:auto;padding-bottom:4px}
+.tbl{border-collapse:collapse;font-size:15px}
+.tbl th,.tbl td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:center}
+.tbl thead th{font-size:14px;color:var(--mute);font-weight:600}
+.tbl td.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl tr.min td{color:var(--err);font-weight:700}
+.tbl tbody tr[data-p]{cursor:pointer}
+.tbl tbody tr[data-p]:hover td,.tbl tr.sel td{background:var(--chkBg)}
+.tbl tr.no td,.tbl tr.no th{color:var(--err)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}
+.tall{max-height:300px;overflow-y:auto}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.kpis div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.kpis b{display:block;font:700 30px/1.1 var(--mono)}
+.kpis span{font-size:13px;color:var(--mute)}
+.cube svg{width:100%;max-width:340px;height:auto;display:block;margin:auto}
+.cube line{stroke:var(--line);stroke-width:3}
+.cube line.pe{stroke:var(--err);stroke-width:6}
+.cube text{font:700 14px var(--mono);text-anchor:middle}
+.cube .vv circle{fill:var(--chk)}
+.cube .vv text{fill:var(--bg)}
+.cube .vi circle{fill:var(--bg);stroke:var(--mute);stroke-width:2}
+.cube .vi text{fill:var(--mute)}
+.polys{display:flex;flex-wrap:wrap;gap:10px 28px}
+.polys div{display:grid;gap:2px}
+.polys span{font-size:14px;color:var(--mute)}
+.polys b{font-size:20px}
+.div{display:grid;grid-template-columns:1.6em repeat(var(--n),30px);gap:3px 2px;width:max-content;margin-top:6px}
+.dv,.dl{height:32px;display:grid;place-items:center;font:700 17px var(--mono)}
+.dv{border-radius:5px;background:var(--tape);color:var(--tapeInk)}
+.dv.z{background:color-mix(in srgb,var(--tape) 45%,var(--bg));border:1px dashed var(--tapeInk)}
+.dv.chk{background:var(--chkBg);color:var(--chk)}
+.dv.e{background:none}
+.dv.dim{opacity:.3}
+.dv.rem{background:var(--err);color:#fff}
+.dl{color:var(--chk)}
+.ln{border-top:2px solid var(--ink)}
+.dl.ln{border-top-color:transparent}
+.steps{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.grid{border-collapse:separate;border-spacing:4px}
+.grid th{font-size:13px;color:var(--mute);font-weight:600;padding:0 4px;white-space:nowrap}
+.grid th.rl{text-align:right}
+.grid .mk{font-weight:700;font-size:15px}
+.grid .mk.no{color:var(--err)}
+.grid .mk.si{color:var(--ok)}
+.grid tr.csum th.rl{color:var(--chk)}
+.grids{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:1100px){.grids{grid-template-columns:minmax(0,1fr)}}
+.ham td,.ham th{padding:3px 2px;border:0}
+.ham th:first-child{text-align:right;padding-right:10px;white-space:nowrap;font-size:14px}
+.ham thead th{font:700 15px var(--mono);color:var(--ink)}
+.ham thead th.cc{color:var(--chk)}
+.ham td.bin{font:500 12px var(--mono);color:var(--mute)}
+.ham tr.cov td{font:700 16px var(--mono);height:34px}
+.ham tr.cov td.in{background:var(--tape);color:var(--tapeInk);border-radius:6px}
+.ham tr.cov td.me{background:var(--chk);color:var(--bg);border-radius:6px}
+.ham tr.cov:hover th,.ham tr.cov:hover td.calc{color:var(--chk)}
+.ham td.calc{font:500 14px var(--sans);text-align:left;padding-left:12px;white-space:nowrap;color:var(--mute)}
+.pc{display:grid;justify-items:center;gap:2px}
+.pc small{font:600 12px var(--mono);color:var(--mute)}
+.syn{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:12px}
+.syn b{font:700 28px var(--mono)}
+aside .card{border:2px solid var(--ink);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+aside .card p{margin:0 0 10px}
+aside .card ul{margin:0;padding-left:20px}
+aside .card li{margin-bottom:6px}
+aside .rule{background:var(--band);border-color:var(--band);color:#fff}
+aside .rule h3{color:#fff}
+aside .rule .tbl th,aside .rule .tbl td{border-color:rgba(255,255,255,.25);color:#fff}
+aside .rule code{background:rgba(255,255,255,.15);color:#fff}
+.q{font:700 22px/1.4 var(--mono);letter-spacing:.12em;margin:4px 0 10px}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:600px){.bit{width:40px;height:40px;font-size:18px}.strip{grid-template-columns:4.5em repeat(var(--n),40px)}.tbl{font-size:13px}.tbl th,.tbl td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flex;justify-content:space-between;gap:12px;border:0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}}
+@media(prefers-reduced-motion:reduce){.bit{transition:none}button.bit:hover{transform:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top">
+<div class="wrap">
+<div class="tophead"><h1>Laboratorio sugli errori di trasmissione</h1><button type="button" class="themebtn" id="themeBtn" aria-label="Cambia tema"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/><g class="ic-sun"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></g></svg><span id="themeTxt">Tema scuro</span></button></div>
+<p>Clicca su un bit per “sporcarlo” come farebbe il rumore sul canale, poi guarda se il ricevente se ne accorge e se riesce a rimetterlo a posto.</p>
+<nav class="tabs" aria-label="Laboratori">
+<a href="#distanza" id="t-distanza">1 · Distanza</a>
+<a href="#parita" id="t-parita">2 · Bit di parità</a>
+<a href="#crc" id="t-crc">3 · CRC</a>
+<a href="#lrc" id="t-lrc">4 · Parità incrociata</a>
+<a href="#hamming" id="t-hamming">5 · Codice di Hamming</a>
+</nav>
+</div>
+</header>
+
+<main class="band">
+<div class="wrap">
+
+<!-- 1 DISTANZA -->
+<section id="lab-distanza" class="lab">
+<div>
+<h2>Distanza di Hamming</h2>
+<p class="lead">Quante posizioni sono diverse tra due parole? Le colonne evidenziate sono quelle in cui A e B non coincidono.</p>
+<div class="ctrl">
+<label for="dA">Parola A<input type="text" id="dA" value="0100" maxlength="16" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
+<label for="dB">Parola B<input type="text" id="dB" value="1010" maxlength="16" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
+</div>
+<div class="station"><div class="scroll"><div id="dOut"></div></div></div>
+
+<h3 style="margin-top:28px">Distanza minima Dmin di un codice</h3>
+<p class="lead">Scrivi le parole valide del codice. Clicca una riga della tabella per vedere il percorso più breve sul cubo (codici a 3 bit).</p>
+<div class="ctrl">
+<label for="dSet">Parole valide, separate da spazi<input type="text" id="dSet" class="wide" value="000 011 101 110" autocomplete="off" spellcheck="false"></label>
+</div>
+<div class="ctrl" id="dPre">
+<button type="button" class="btn sm" data-set="0 1">Codice A: 0 / 1</button>
+<button type="button" class="btn sm" data-set="00 01">Codice B: 00 / 01</button>
+<button type="button" class="btn sm" data-set="00 11">Codice C: 00 / 11</button>
+<button type="button" class="btn sm" data-set="000 011 101 110">Parità pari a 3 bit</button>
+<button type="button" class="btn sm" data-set="000 111">Ripetizione 000 / 111</button>
+<button type="button" class="btn sm" data-set="00000 01011 10101 11110">Codice con Dmin 3</button>
+</div>
+<div class="two"><div id="dTab"></div><div id="dCube" class="cube"></div></div>
+</div>
+<aside>
+<div class="card rule">
+<h3>La regola</h3>
+<p>D = numero di posizioni diverse. Si calcola con lo <b>XOR</b> bit a bit e si contano gli 1.</p>
+<table class="tbl"><tbody>
+<tr><td>Rilevare <i>k</i> errori</td><td><b>Dmin ≥ k + 1</b></td></tr>
+<tr><td>Correggere <i>n</i> errori</td><td><b>Dmin ≥ 2n + 1</b></td></tr>
+</tbody></table>
+</div>
+<div class="card">
+<h3>Mettiti alla prova</h3>
+<p>Qual è la distanza tra queste due parole?</p>
+<div id="dqQ" class="q"></div>
+<div class="ctrl"><label for="dqIn">D =<input type="text" id="dqIn" class="num" inputmode="numeric" autocomplete="off"></label><button type="button" class="btn pri" id="dqGo">Verifica</button><button type="button" class="btn" id="dqNew">Nuova</button></div>
+<div id="dqMsg" class="verdict"></div>
+</div>
+</aside>
+</section>
+
+<!-- 2 PARITA -->
+<section id="lab-parita" class="lab" hidden>
+<div>
+<h2>Bit di parità (VRC)</h2>
+<p class="lead">Il mittente aggiunge un bit in fondo (LSB) per rendere pari (o dispari) il numero totale di 1. Il ricevente conta gli 1.</p>
+<div class="ctrl">
+<label for="pData">Dati da inviare<input type="text" id="pData" value="1011001" maxlength="12" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
+<fieldset class="seg" aria-label="Tipo di parità"><input type="radio" name="pm" id="pEven" checked><label for="pEven">Pari</label><input type="radio" name="pm" id="pOdd"><label for="pOdd">Dispari</label></fieldset>
+</div>
+<div class="station"><h3>Mittente</h3><div id="pTx"></div></div>
+<div class="station"><h3><svg class="noise" viewBox="0 0 46 16" aria-hidden="true"><path d="M1 8l5-6 5 12 5-12 5 12 5-12 5 12 5-12 5 12 4-6"/></svg>Canale con rumore <small>clicca un bit per sporcarlo</small></h3>
+<div class="row" id="pCh"></div>
+<div class="ctrl" style="margin:12px 0 0"><button type="button" class="btn sm" id="pR">Ripristina</button><button type="button" class="btn sm" id="p1">Sporca 1 bit a caso</button><button type="button" class="btn sm" id="p2">Sporca 2 bit a caso</button><button type="button" class="btn sm" id="p3">Sporca 3 bit a caso</button></div>
+</div>
+<div class="station"><h3>Ricevente</h3><div id="pRx"></div></div>
+</div>
+<aside>
+<div class="card rule">
+<h3>La regola</h3>
+<p>Se i dati hanno un numero <b>dispari</b> di 1, il bit di parità pari è <b>1</b>; se è pari, è <b>0</b>.</p>
+<table class="tbl"><thead><tr><th>Bit sporcati</th><th>Rilevato?</th></tr></thead><tbody>
+<tr><td>1 · 3 · 5…</td><td><b>Sì</b></td></tr>
+<tr><td>2 · 4 · 6…</td><td>No</td></tr>
+</tbody></table>
+<p style="margin:10px 0 0">Dmin = 2: rileva l’errore singolo ma <b>non sa quale bit</b> correggere.</p>
+</div>
+<div class="card">
+<h3>Mettiti alla prova</h3>
+<p>Quanto vale il bit di parità <b>pari</b> per:</p>
+<div id="pqQ" class="q"></div>
+<div class="ctrl"><button type="button" class="btn pri" data-pq="0">0</button><button type="button" class="btn pri" data-pq="1">1</button><button type="button" class="btn" id="pqNew">Nuova</button></div>
+<div id="pqMsg" class="verdict"></div>
+</div>
+</aside>
+</section>
+
+<!-- 3 CRC -->
+<section id="lab-crc" class="lab" hidden>
+<div>
+<h2>CRC: controllo a ridondanza ciclica</h2>
+<p class="lead">Il messaggio diventa un polinomio M(x) e si divide per il generatore G(x) con lo XOR (sottrazione modulo 2, senza riporti). Il resto viene accodato al messaggio.</p>
+<div class="ctrl">
+<label for="cM">Messaggio M<input type="text" id="cM" value="1011" maxlength="16" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
+<label for="cG">Generatore G<input type="text" id="cG" value="101" maxlength="9" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
+</div>
+<div class="ctrl" id="cPre">
+<button type="button" class="btn sm" data-m="1011" data-g="101">1011 ÷ 101</button>
+<button type="button" class="btn sm" data-m="1100011" data-g="101">Esempio 1: 1100011 ÷ 101</button>
+<button type="button" class="btn sm" data-m="11001001" data-g="1001">Esempio 2: 11001001 ÷ 1001</button>
+<button type="button" class="btn sm" data-m="11010011101100" data-g="1011">Messaggio lungo ÷ 1011</button>
+</div>
+<div class="station"><h3>Mittente: divisione modulo 2</h3>
+<div id="cPoly"></div>
+<div class="steps" style="margin-top:12px"><button type="button" class="btn sm" id="cBack">◀ Indietro</button><button type="button" class="btn sm pri" id="cNext">Passo ▶</button><button type="button" class="btn sm" id="cAll">Mostra tutto</button><button type="button" class="btn sm" id="cZero">Ricomincia</button></div>
+<p class="note" id="cStepTxt" style="margin-top:4px"></p>
+<div class="scroll"><div id="cDiv"></div></div>
+<div id="cRes" style="margin-top:12px"></div>
+</div>
+<div class="station"><h3><svg class="noise" viewBox="0 0 46 16" aria-hidden="true"><path d="M1 8l5-6 5 12 5-12 5 12 5-12 5 12 5-12 5 12 4-6"/></svg>Canale con rumore <small>clicca un bit di M′ per sporcarlo</small></h3>
+<div class="row" id="cCh"></div>
+<div class="ctrl" style="margin:12px 0 0"><button type="button" class="btn sm" id="cR">Ripristina</button><button type="button" class="btn sm" id="c1">Sporca 1 bit a caso</button><button type="button" class="btn sm" id="cB">Errore burst (3 bit vicini)</button></div>
+</div>
+<div class="station"><h3>Ricevente</h3><div id="cRx"></div></div>
+</div>
+<aside>
+<div class="card rule">
+<h3>I passi</h3>
+<p><b>Mittente</b></p>
+<ul><li>aggiunge a M tanti zeri quanto il grado di G;</li><li>divide per G con lo XOR;</li><li>accoda il resto: ottiene M′.</li></ul>
+<p style="margin-top:10px"><b>Ricevente</b>: divide M′ per G. Resto 0 → dato esatto; resto ≠ 0 → errore.</p>
+<p style="margin:0">XOR: <code>0⊕0=0</code> <code>0⊕1=1</code> <code>1⊕0=1</code> <code>1⊕1=0</code></p>
+</div>
+<div class="card">
+<h3>Mettiti alla prova</h3>
+<p>Calcola il resto (CRC) di:</p>
+<div id="cqQ" class="q"></div>
+<div class="ctrl"><label for="cqIn">Resto<input type="text" id="cqIn" class="num" inputmode="numeric" autocomplete="off" style="width:8ch"></label><button type="button" class="btn pri" id="cqGo">Verifica</button><button type="button" class="btn" id="cqNew">Nuova</button></div>
+<div id="cqMsg" class="verdict"></div>
+</div>
+</aside>
+</section>
+
+<!-- 4 LRC -->
+<section id="lab-lrc" class="lab" hidden>
+<div>
+<h2>Parità incrociata (VRC + LRC)</h2>
+<p class="lead">Ogni riga ha il suo bit di parità (controllo trasversale); l’ultima riga, il checksum, è lo XOR di tutte le righe (controllo longitudinale). La riga sbagliata incrociata con la colonna sbagliata indica il bit da correggere.</p>
+<div class="ctrl"><button type="button" class="btn sm" id="lRand">Dati casuali</button><button type="button" class="btn sm" id="lR">Ripristina</button><button type="button" class="btn sm" id="l1">Sporca 1 bit a caso</button><button type="button" class="btn sm" id="l2">Sporca 2 bit a caso</button><button type="button" class="btn sm pri" id="lCh">Sfida: trova il bit</button></div>
+<div class="grids">
+<div class="station"><h3>Mittente <small>clicca un bit di dati per cambiarlo</small></h3><div class="scroll" id="lTx"></div></div>
+<div class="station"><h3><svg class="noise" viewBox="0 0 46 16" aria-hidden="true"><path d="M1 8l5-6 5 12 5-12 5 12 5-12 5 12 5-12 5 12 4-6"/></svg>Ricevuto <small>clicca per sporcare</small></h3><div class="scroll" id="lRx"></div></div>
+</div>
+<div id="lMsg" class="verdict"></div>
+<div class="ctrl" style="margin-top:10px"><button type="button" class="btn pri" id="lFix" hidden>Correggi il bit</button></div>
+</div>
+<aside>
+<div class="card rule">
+<h3>La regola</h3>
+<table class="tbl"><tbody>
+<tr><td>Parità di riga</td><td>quale <b>riga</b></td></tr>
+<tr><td>Parità di colonna</td><td>quale <b>colonna</b></td></tr>
+<tr><td>Incrocio</td><td><b>il bit errato</b></td></tr>
+</tbody></table>
+<p style="margin:10px 0 0">Corregge <b>1</b> errore. Con 2 errori le righe e le colonne sbagliate si incrociano in 4 punti: l’errore si vede ma non si sa quali bit invertire.</p>
+</div>
+<div class="card">
+<h3>Prova questi casi</h3>
+<ul><li>1 bit di dati: si corregge.</li><li>Il bit di parità di una riga: anche lui si trova.</li><li>2 bit sulla stessa riga: la riga non se ne accorge.</li><li>4 bit agli angoli di un rettangolo: nessuno se ne accorge!</li></ul>
+</div>
+</aside>
+</section>
+
+<!-- 5 HAMMING -->
+<section id="lab-hamming" class="lab" hidden>
+<div>
+<h2>Codice di Hamming</h2>
+<p class="lead">I bit di controllo stanno nelle posizioni 1, 2, 4, 8… (potenze di 2). Ogni controllo è la parità pari delle posizioni che, scritte in binario, hanno il suo bit a 1.</p>
+<div class="ctrl">
+<label for="hData">Bit di dati<input type="text" id="hData" value="1011" maxlength="16" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
+<label class="chk-l" for="hSec"><input type="checkbox" id="hSec"> Hamming esteso (SECDED)</label>
+</div>
+<div class="ctrl" id="hPre">
+<button type="button" class="btn sm" data-h="1011">(7,4): 1011</button>
+<button type="button" class="btn sm" data-h="1101">(7,4): 1101</button>
+<button type="button" class="btn sm" data-h="0000101">7 bit: 0000101</button>
+<button type="button" class="btn sm" data-h="00101101">(12,8): 00101101</button>
+</div>
+<div class="station"><h3>Mittente: costruzione della codeword</h3><p id="hInfo" style="margin:0 0 10px"></p><div class="scroll" id="hTx"></div><p class="note" id="hTxNote"></p></div>
+<div class="station"><h3><svg class="noise" viewBox="0 0 46 16" aria-hidden="true"><path d="M1 8l5-6 5 12 5-12 5 12 5-12 5 12 5-12 5 12 4-6"/></svg>Canale con rumore <small>clicca un bit per sporcarlo</small></h3>
+<div class="scroll"><div class="row" id="hCh" style="flex-wrap:nowrap;width:max-content"></div></div>
+<div class="ctrl" style="margin:12px 0 0"><button type="button" class="btn sm" id="hR">Ripristina</button><button type="button" class="btn sm" id="h1">Sporca 1 bit a caso</button><button type="button" class="btn sm" id="h2">Sporca 2 bit a caso</button><button type="button" class="btn sm pri" id="hCh2">Sfida: trova il bit</button></div>
+</div>
+<div class="station"><h3>Ricevente: verifica dei controlli e sindrome</h3><div id="hRx"></div><div id="hMsg" class="verdict"></div><div class="ctrl" style="margin-top:10px"><button type="button" class="btn pri" id="hFix" hidden>Correggi</button></div><p class="note" id="hData2"></p></div>
+</div>
+<aside>
+<div class="card rule">
+<h3>La regola</h3>
+<p>Servono <i>r</i> bit di controllo con <b>2<sup>r</sup> ≥ k + r + 1</b>.</p>
+<p>Se alcuni controlli falliscono, la <b>somma dei loro indici</b> (la sindrome) è la posizione del bit sbagliato.</p>
+<table class="tbl"><thead><tr><th>Dati k</th><th>Controlli r</th><th>Codice</th></tr></thead><tbody>
+<tr><td>4</td><td>3</td><td>(7,4)</td></tr>
+<tr><td>8</td><td>4</td><td>(12,8)</td></tr>
+<tr><td>11</td><td>4</td><td>(15,11)</td></tr>
+<tr><td>16</td><td>5</td><td>(21,16)</td></tr>
+</tbody></table>
+</div>
+<div class="card">
+<h3>Hamming esteso</h3>
+<p style="margin:0">Con un bit di parità globale P (Dmin = 4) il codice corregge 1 errore e <b>rileva</b> 2 errori invece di correggerli male. È quello delle memorie ECC.</p>
+</div>
+</aside>
+</section>
+
+</div>
+</main>
+<footer class="band"><div class="wrap">TPSI · classe 3ª Informatica · UA2, Lezione 3: rilevazione e correzione di errori. Tutti i calcoli usano la parità pari, tranne dove scegli “dispari”.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const clean=s=>(s||'').replace(/[^01]/g,'');
+const toArr=s=>clean(s).split('').map(Number);
+const ones=a=>a.reduce((x,y)=>x+y,0);
+const rnd=n=>Math.floor(Math.random()*n);
+const rbits=n=>Array.from({length:n},()=>rnd(2));
+const pick=(n,len)=>{const s=new Set();while(s.size<Math.min(n,len))s.add(rnd(len));return [...s]};
+const sup=n=>String(n).split('').map(d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join('');
+const poly=a=>{const L=a.length,t=[];a.forEach((b,i)=>{if(!b)return;const e=L-1-i;t.push(e===0?'1':e===1?'x':'x'+sup(e))});return t.join(' + ')||'0'};
+const cell=(v,c,d)=>`<button type="button" class="bit ${c||''}" ${d||''}>${v}</button>`;
+const sc=(v,c)=>`<span class="bit ${c||''}">${v}</span>`;
+const say=(el,k,h)=>{el.className='verdict '+k;el.innerHTML=h};
+const dist=(a,b)=>a.reduce((s,v,i)=>s+(v^b[i]),0);
+const diffs=(a,b)=>a.reduce((s,v,i)=>s+(v!==b[i]?1:0),0);
+
+/* tabs */
+const labs=['distanza','parita','crc','lrc','hamming'];
+const show=()=>{let h=location.hash.slice(1);if(!labs.includes(h))h='distanza';labs.forEach(l=>{$('#lab-'+l).hidden=l!==h;$('#t-'+l).setAttribute('aria-current',l===h?'page':'false')})};
+addEventListener('hashchange',show);
+
+document.querySelectorAll('input[type=text]').forEach(i=>i.addEventListener('input',()=>{if(i.id==='dSet'){i.value=i.value.replace(/[^01 ,;]/g,'')}else if(i.id!=='dqIn'){const c=clean(i.value);if(c!==i.value)i.value=c}}));
+
+/* ---------- 1 DISTANZA ---------- */
+function renderDist(){
+ const a=toArr($('#dA').value),b=toArr($('#dB').value),o=$('#dOut');
+ if(!a.length||!b.length){o.innerHTML='<p class="note">Scrivi due parole binarie.</p>';return}
+ if(a.length!==b.length){o.innerHTML=`<p class="note err">Le parole devono avere la stessa lunghezza (ora sono di ${a.length} e ${b.length} bit).</p>`;return}
+ const x=a.map((v,i)=>v^b[i]),d=ones(x);
+ const row=(l,arr)=>`<div class="lbl">${l}</div>`+arr.map((v,i)=>sc(v,x[i]?'hl':'')).join('');
+ o.innerHTML=`<div class="strip" style="--n:${a.length}">${row('A',a)}${row('B',b)}<div class="lbl">A ⊕ B</div>${x.map(v=>sc(v,v?'bad':'dim')).join('')}</div><p class="big"><b>D = ${d}</b><span>${d===1?'un solo bit diverso':d===0?'parole identiche':d+' bit diversi: sono gli 1 del risultato XOR'}</span></p>`;
+}
+let dSel=null,dPairs=[];
+function cubeSvg(valid,pair){
+ const all=['000','001','010','011','100','101','110','111'];
+ const P=w=>[70+150*+w[2]+70*+w[1],235-140*+w[0]-55*+w[1]];
+ let path=[];
+ if(pair){const cur=pair.a.split('');path=[pair.a];for(let k=0;k<3;k++)if(cur[k]!==pair.b[k]){cur[k]=pair.b[k];path.push(cur.join(''))}}
+ const on=(u,v)=>path.some((w,i)=>i>0&&((path[i-1]===u&&w===v)||(path[i-1]===v&&w===u)));
+ let e='';
+ all.forEach(w=>[0,1,2].forEach(k=>{const v=w.slice(0,k)+(w[k]==='0'?'1':'0')+w.slice(k+1);if(w<v){const[a,b]=P(w),[c,d]=P(v);e+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" class="${on(w,v)?'pe':''}"/>`}}));
+ const n=all.map(w=>{const[x,y]=P(w);return `<g class="${valid.includes(w)?'vv':'vi'}"><circle cx="${x}" cy="${y}" r="22"/><text x="${x}" y="${y+5}">${w}</text></g>`}).join('');
+ return `<svg viewBox="35 5 290 265" role="img" aria-label="Reticolo di Hamming a 3 bit">${e}${n}</svg><p class="note" style="text-align:center">Pieno: parola valida · vuoto: non valida${pair?` · in rosso il percorso ${pair.a} → ${pair.b}: ${pair.d} ${pair.d===1?'lato':'lati'}`:''}</p>`;
+}
+function renderSet(){
+ const el=$('#dTab'),cb=$('#dCube');
+ const ws=[...new Set($('#dSet').value.split(/[\s,;]+/).map(clean).filter(Boolean))].slice(0,12);
+ if(ws.length<2){el.innerHTML='<p class="note">Servono almeno due parole valide.</p>';cb.innerHTML='';return}
+ const L=ws[0].length;
+ if(ws.some(w=>w.length!==L)){el.innerHTML='<p class="note err">Tutte le parole devono avere la stessa lunghezza.</p>';cb.innerHTML='';return}
+ dPairs=[];
+ for(let i=0;i<ws.length;i++)for(let j=i+1;j<ws.length;j++){const a=toArr(ws[i]),b=toArr(ws[j]);dPairs.push({a:ws[i],b:ws[j],x:a.map((v,k)=>v^b[k]).join(''),d:dist(a,b)})}
+ const m=Math.min(...dPairs.map(p=>p.d));
+ const txt=m===0?'Ci sono parole ripetute.':m===1?'Dmin = 1: un errore può trasformare una parola valida in un’altra valida, quindi l’errore non si vede.':m===2?'Dmin = 2: ogni errore singolo porta in una parola non valida ed è rilevato, ma non si sa da quale parola si era partiti.':`Dmin = ${m}: una parola con ${Math.floor((m-1)/2)===1?'un errore':Math.floor((m-1)/2)+' errori'} resta più vicina a quella giusta, quindi si può correggere.`;
+ el.innerHTML=`<div class="scroll tall"><table class="tbl" style="width:100%"><thead><tr><th>Coppia</th><th>XOR</th><th>D</th></tr></thead><tbody>${dPairs.map((p,i)=>`<tr data-p="${i}" class="${p.d===m?'min':''} ${dSel===i?'sel':''}"><td class="mono">${p.a} – ${p.b}</td><td class="mono">${p.x}</td><td class="num">${p.d}</td></tr>`).join('')}</tbody></table></div><div class="kpis"><div><b>${m}</b><span>Dmin</span></div><div><b>${Math.max(m-1,0)}</b><span>errori rilevati</span></div><div><b>${Math.max(Math.floor((m-1)/2),0)}</b><span>errori corretti</span></div></div><p class="note">${txt}</p>`;
+ cb.innerHTML=L===3?cubeSvg(ws,dSel!=null?dPairs[dSel]:null):'<p class="note">Il cubo di Hamming si disegna per codici a 3 bit. Prova il preset “Parità pari a 3 bit”.</p>';
+}
+$('#dA').addEventListener('input',renderDist);
+$('#dB').addEventListener('input',renderDist);
+$('#dSet').addEventListener('input',()=>{dSel=null;renderSet()});
+$('#dPre').addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(!b)return;$('#dSet').value=b.dataset.set;dSel=null;renderSet()});
+$('#dTab').addEventListener('click',e=>{const t=e.target.closest('tr[data-p]');if(!t)return;dSel=+t.dataset.p;renderSet()});
+let dq;
+const dqNew=()=>{const a=rbits(6),b=rbits(6);dq={a,b};$('#dqQ').innerHTML=`${a.join('')}<br>${b.join('')}`;$('#dqIn').value='';$('#dqMsg').innerHTML=''};
+$('#dqNew').onclick=dqNew;
+$('#dqGo').onclick=()=>{const v=parseInt($('#dqIn').value,10),d=dist(dq.a,dq.b),x=dq.a.map((y,i)=>y^dq.b[i]).join('');say($('#dqMsg'),v===d?'v-ok':'v-err',v===d?`Giusto: lo XOR è ${x}, quindi D = ${d}.`:`Non proprio: lo XOR è <span class="mono">${x}</span> e contiene ${d} uno.`)};
+
+/* ---------- 2 PARITA ---------- */
+const P={tx:[],rx:[]};
+function pSetup(){const d=toArr($('#pData').value),ev=$('#pEven').checked;P.tx=d.length?[...d,(ones(d)%2)^(ev?0:1)]:[];P.rx=[...P.tx];renderPar()}
+function renderPar(){
+ const ev=$('#pEven').checked,k=P.tx.length-1;
+ if(k<1){$('#pTx').innerHTML='<p class="note err">Scrivi almeno un bit di dati.</p>';$('#pCh').innerHTML='';$('#pRx').innerHTML='';return}
+ const d=P.tx.slice(0,k),pb=P.tx[k];
+ $('#pTx').innerHTML=`<div class="row">${d.map(v=>sc(v)).join('')}<span class="plus">+</span>${sc(pb,'chk')}</div><p class="note">I dati contengono <b>${ones(d)} uno</b> (${ones(d)%2?'dispari':'pari'}) → con parità ${ev?'pari':'dispari'} il bit di parità vale <b class="chkT">${pb}</b>, così la parola completa ha ${ones(P.tx)} uno.</p>`;
+ $('#pCh').innerHTML=P.rx.map((v,i)=>(i===k?'<span class="plus">+</span>':'')+cell(v,(i===k?'chk ':'')+(v!==P.tx[i]?'bad':''),`data-i="${i}" aria-label="bit ${i+1}"`)).join('');
+ const c=ones(P.rx),good=(c%2===0)===ev,f=diffs(P.rx,P.tx);
+ let v;
+ if(good&&!f)v=['v-ok','Parola accettata: nessun errore.'];
+ else if(!good)v=['v-err',`Errore rilevato! ${f===1?'È stato sporcato 1 bit':`Sono stati sporcati ${f} bit (numero dispari)`}. Il ricevente sa che c’è un errore ma non sa quale bit: può solo scartare il dato o chiederne la ritrasmissione.`];
+ else v=['v-warn',`Parola accettata… ma è sbagliata! Sono stati sporcati ${f} bit: con un numero pari di errori la parità torna ${ev?'pari':'dispari'} e l’errore passa inosservato.`];
+ $('#pRx').innerHTML=`<p style="margin:0">Il ricevente conta gli 1 della parola: <b>${c}</b> → ${c%2?'dispari':'pari'}. Si aspettava un numero ${ev?'pari':'dispari'}.</p><div class="verdict ${v[0]}">${v[1]}</div>`;
+}
+$('#pData').addEventListener('input',pSetup);
+$('#pEven').addEventListener('change',pSetup);
+$('#pOdd').addEventListener('change',pSetup);
+$('#pCh').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;P.rx[+b.dataset.i]^=1;renderPar()});
+$('#pR').onclick=()=>{P.rx=[...P.tx];renderPar()};
+[1,2,3].forEach(n=>$('#p'+n).onclick=()=>{P.rx=[...P.tx];pick(n,P.tx.length).forEach(i=>P.rx[i]^=1);renderPar()});
+let pq;
+const pqNew=()=>{pq=rbits(7);$('#pqQ').textContent=pq.join('');$('#pqMsg').innerHTML=''};
+$('#pqNew').onclick=pqNew;
+document.querySelectorAll('[data-pq]').forEach(b=>b.onclick=()=>{const r=ones(pq)%2,g=+b.dataset.pq===r;say($('#pqMsg'),g?'v-ok':'v-err',`${g?'Giusto':'No'}: ci sono ${ones(pq)} uno (${r?'dispari':'pari'}), quindi il bit di parità pari è ${r}. Parola: <span class="mono">${pq.join('')}<b class="chkT">${r}</b></span>`)});
+
+/* ---------- 3 CRC ---------- */
+const C={step:0};
+function crcRem(arr,g){const w=[...arr],r=g.length-1,steps=[];for(let i=0;i+r<w.length;i++){if(w[i]){for(let j=0;j<=r;j++)w[i+j]^=g[j];steps.push({i,after:[...w]})}}return {rem:w.slice(w.length-r),steps}}
+function cSetup(){
+ const m=toArr($('#cM').value);let g=toArr($('#cG').value);
+ while(g.length&&g[0]===0)g.shift();
+ C.err=!m.length?'Scrivi il messaggio M.':g.length<2?'Il generatore deve avere almeno 2 bit e iniziare con 1 (grado almeno 1).':g.length>m.length?'Il grado di G deve essere inferiore al grado di M: usa un messaggio più lungo.':'';
+ if(!C.err){const r=g.length-1,ext=[...m,...Array(r).fill(0)],res=crcRem(ext,g);Object.assign(C,{m,g,r,ext,res,tx:[...m,...res.rem]});C.rx=[...C.tx];C.step=res.steps.length}
+ renderCrc();
+}
+function renderCrc(){
+ if(C.err){$('#cPoly').innerHTML=`<p class="note err">${C.err}</p>`;['#cDiv','#cRes','#cCh','#cRx','#cStepTxt'].forEach(s=>$(s).innerHTML='');return}
+ const {m,g,r,ext,res}=C,N=res.steps.length,s=Math.min(C.step,N),L=ext.length;
+ $('#cPoly').innerHTML=`<div class="polys"><div><span>M(x)</span><b>${poly(m)}</b><code>${m.join('')}</code></div><div><span>G(x), grado ${r}</span><b>${poly(g)}</b><code>${g.join('')}</code></div></div><p class="note">Aggiungo ${r} ${r===1?'zero':'zeri'} in fondo a M (tratteggiati) e divido per G con lo XOR.</p>`;
+ let rows='<span class="dl"></span>'+ext.map((v,i)=>`<span class="dv ${i>=m.length?'z':''}">${v}</span>`).join('');
+ for(let t=0;t<s;t++){
+  const {i,after}=res.steps[t],last=t===N-1;
+  rows+='<span class="dl">⊕</span>'+ext.map((_,j)=>j>=i&&j<=i+r?`<span class="dv chk">${g[j-i]}</span>`:'<span class="dv e"></span>').join('');
+  rows+='<span class="dl ln"></span>'+after.map((v,j)=>`<span class="dv ln ${last&&j>=L-r?'rem':j<=i?'dim':''}">${v}</span>`).join('');
+ }
+ $('#cDiv').innerHTML=`<div class="div" style="--n:${L}">${rows}</div>`;
+ $('#cStepTxt').textContent=s===0?'Premi “Passo” per eseguire la divisione un passo alla volta.':s<N?`Passo ${s} di ${N}: G si allinea sotto il primo 1 rimasto (colonna ${res.steps[s-1].i+1}) e si fa lo XOR colonna per colonna.`:`Divisione completata in ${N} ${N===1?'passo':'passi'}: il resto sono gli ultimi ${r} bit.`;
+ const rem=res.rem.join('');
+ $('#cRes').innerHTML=s<N?'<p class="note">Completa la divisione per vedere il resto.</p>':`<p style="margin:0">Resto = <b class="mono chkT">${rem}</b>${/1/.test(rem)?'':' (M era già divisibile per G)'} → si trasmette <b>M′ = <span class="mono">${m.join('')}<span class="chkT">${rem}</span></span></b></p>`;
+ $('#cCh').innerHTML=C.rx.map((v,i)=>cell(v,(i>=m.length?'chk ':'')+(v!==C.tx[i]?'bad':''),`data-i="${i}" aria-label="bit ${i+1}"`)).join('');
+ const rr=crcRem(C.rx,g).rem,z=!rr.some(Boolean),f=diffs(C.rx,C.tx);
+ const v=z&&!f?['v-ok','Resto 0: messaggio accettato, nessun errore.']:!z?['v-err',`Resto diverso da 0: errore rilevato (${f} ${f===1?'bit sporcato':'bit sporcati'}). Il CRC non dice dove: il messaggio va ritrasmesso.`]:['v-warn',`Resto 0 ma il messaggio è cambiato: errore NON rilevato. Succede solo se l’errore è a sua volta un multiplo di G: è raro, e più G è lungo più è raro.`];
+ $('#cRx').innerHTML=`<p style="margin:0">Il ricevente divide <span class="mono">${C.rx.join('')}</span> per <span class="mono">${g.join('')}</span> (senza aggiungere zeri): resto <b class="mono">${rr.join('')}</b>.</p><div class="verdict ${v[0]}">${v[1]}</div>`;
+}
+$('#cM').addEventListener('input',cSetup);
+$('#cG').addEventListener('input',cSetup);
+$('#cPre').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;$('#cM').value=b.dataset.m;$('#cG').value=b.dataset.g;cSetup();C.step=0;renderCrc()});
+$('#cNext').onclick=()=>{if(C.err)return;C.step=Math.min(C.step+1,C.res.steps.length);renderCrc()};
+$('#cBack').onclick=()=>{if(C.err)return;C.step=Math.max(Math.min(C.step,C.res.steps.length)-1,0);renderCrc()};
+$('#cAll').onclick=()=>{if(C.err)return;C.step=C.res.steps.length;renderCrc()};
+$('#cZero').onclick=()=>{C.step=0;renderCrc()};
+$('#cCh').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;C.rx[+b.dataset.i]^=1;renderCrc()});
+$('#cR').onclick=()=>{if(C.err)return;C.rx=[...C.tx];renderCrc()};
+$('#c1').onclick=()=>{if(C.err)return;C.rx=[...C.tx];C.rx[rnd(C.tx.length)]^=1;renderCrc()};
+$('#cB').onclick=()=>{if(C.err)return;C.rx=[...C.tx];const n=C.tx.length,s=rnd(Math.max(n-2,1));for(let i=s;i<Math.min(s+3,n);i++)C.rx[i]^=1;renderCrc()};
+let cq;
+const cqNew=()=>{const g=[[1,0,1],[1,1,1],[1,0,1,1],[1,0,0,1]][rnd(4)],m=[1,...rbits(3+rnd(3))];cq={m,g,rem:crcRem([...m,...Array(g.length-1).fill(0)],g).rem.join('')};$('#cqQ').innerHTML=`M = ${m.join('')}<br>G = ${g.join('')}`;$('#cqIn').value='';$('#cqMsg').innerHTML=''};
+$('#cqNew').onclick=cqNew;
+$('#cqGo').onclick=()=>{const v=clean($('#cqIn').value),g=v===cq.rem;say($('#cqMsg'),g?'v-ok':'v-err',`${g?'Giusto':'Non proprio'}: il resto è <b class="mono">${cq.rem}</b> (${cq.rem.length} bit, come il grado di G). Si trasmette <span class="mono">${cq.m.join('')}<span class="chkT">${cq.rem}</span></span>.${g?'':' Prova a caricarlo nel laboratorio per vedere i passi.'} <button type="button" class="btn sm" id="cqLoad">Mostra i passi</button>`);$('#cqLoad').onclick=()=>{$('#cM').value=cq.m.join('');$('#cG').value=cq.g.join('');cSetup();C.step=0;renderCrc();$('#cPoly').scrollIntoView({behavior:'smooth',block:'center'})}};
+
+/* ---------- 4 LRC ---------- */
+const COLS=['b7','b6','b5','b4','b3','b2','b1','P'],ROWS=['Dato 1','Dato 2','Dato 3','Dato 4','Checksum'];
+const L4={d:[[1,0,1,1,0,0,1],[0,1,1,0,1,0,1],[1,0,0,0,1,1,0],[1,1,0,1,0,1,0]],tx:[],rx:[],ch:null};
+const lBuild=()=>{const rows=L4.d.map(r=>[...r,ones(r)%2]);L4.tx=[...rows,rows[0].map((_,j)=>rows.reduce((x,r)=>x^r[j],0))]};
+const lReset=()=>{lBuild();L4.rx=L4.tx.map(r=>[...r]);L4.ch=null};
+function lStatus(M){const br=[],bc=[];M.forEach((r,i)=>{if(ones(r)%2)br.push(i)});COLS.forEach((_,j)=>{if(M.reduce((x,r)=>x^r[j],0))bc.push(j)});return {br,bc}}
+function renderLrc(){
+ const tx=L4.tx,rx=L4.rx,ch=!!L4.ch,{br,bc}=lStatus(rx),one=br.length===1&&bc.length===1;
+ const head=extra=>`<tr><th></th>${COLS.map(c=>`<th>${c}</th>`).join('')}${extra?'<th>Riga</th>':''}</tr>`;
+ let t=`<table class="grid">${head(false)}`;
+ tx.forEach((r,i)=>{t+=`<tr class="${i===4?'csum':''}"><th class="rl">${ROWS[i]}</th>${r.map((v,j)=>i<4&&j<7?`<td>${cell(v,'',`data-r="${i}" data-c="${j}" aria-label="${ROWS[i]} ${COLS[j]}"`)}</td>`:`<td>${sc(v,'chk')}</td>`).join('')}</tr>`});
+ $('#lTx').innerHTML=t+'</table>';
+ t=`<table class="grid">${head(true)}`;
+ rx.forEach((r,i)=>{t+=`<tr class="${i===4?'csum':''}"><th class="rl">${ROWS[i]}</th>${r.map((v,j)=>{let c=(i===4||j===7)?'chk ':'';if(!ch&&v!==tx[i][j])c='bad ';if(!ch&&br.includes(i)&&bc.includes(j))c+=one?'fix':'cand';return `<td>${cell(v,c,`data-r="${i}" data-c="${j}" aria-label="${ROWS[i]} ${COLS[j]}"`)}</td>`}).join('')}<td class="mk ${ch?'':br.includes(i)?'no':'si'}">${ch?'?':br.includes(i)?'✗':'✓'}</td></tr>`});
+ t+=`<tr><th class="rl">Colonna</th>${COLS.map((_,j)=>`<td class="mk ${ch?'':bc.includes(j)?'no':'si'}" style="text-align:center">${ch?'?':bc.includes(j)?'✗':'✓'}</td>`).join('')}<td></td></tr>`;
+ $('#lRx').innerHTML=t+'</table>';
+ const f=rx.reduce((s,r,i)=>s+diffs(r,tx[i]),0),el=$('#lMsg'),nm=a=>a.map(i=>ROWS[i]).join(', '),nc=a=>a.map(j=>COLS[j]).join(', ');
+ $('#lFix').hidden=ch||!one;
+ if(ch)say(el,'v-warn','Sfida: il rumore ha sporcato un bit (le parità sono nascoste). Conta gli 1 di ogni riga e di ogni colonna del ricevuto, devono essere pari, poi clicca il bit sbagliato.');
+ else if(!br.length&&!bc.length)say(el,f?'v-warn':'v-ok',f?`Tutte le parità tornano… ma ${f} bit sono sbagliati! Gli errori si compensano sia sulle righe sia sulle colonne: non rilevati.`:'Tutte le parità di riga e di colonna sono pari: blocco accettato.');
+ else if(one)say(el,'v-err',`Errore rilevato e localizzato: la riga <b>${ROWS[br[0]]}</b> e la colonna <b>${COLS[bc[0]]}</b> hanno parità dispari. Il bit all’incrocio (bordato in verde) va invertito.${f>1?` Attenzione: in realtà i bit sporcati sono ${f}, quindi questa correzione sarà sbagliata.`:''}`);
+ else if(br.length&&bc.length)say(el,'v-err',`Errore rilevato ma non correggibile. Righe sbagliate: ${nm(br)}; colonne sbagliate: ${nc(bc)}. Ci sono ${br.length*bc.length} incroci possibili (tratteggiati): non si sa quali bit invertire.`);
+ else say(el,'v-err',`Errore rilevato solo ${br.length?`dalle righe (${nm(br)})`:`dalle colonne (${nc(bc)})`}: due errori nella stessa ${br.length?'colonna':'riga'} si compensano, quindi la posizione non si può trovare.`);
+}
+$('#lTx').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;L4.d[+b.dataset.r][+b.dataset.c]^=1;lReset();renderLrc()});
+$('#lRx').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=+b.dataset.r,c=+b.dataset.c;
+ if(L4.ch){if(L4.ch.r===r&&L4.ch.c===c){L4.ch=null;renderLrc();say($('#lMsg'),'v-ok',`Esatto! Il bit sporcato era ${ROWS[r]}, ${COLS[c]}: la sua riga e la sua colonna sono le uniche con parità dispari. Premi “Correggi il bit” per ripararlo.`)}else say($('#lMsg'),'v-err',`No, ${ROWS[r]} · ${COLS[c]} è giusto. Cerca la riga e la colonna con un numero dispari di 1.`);return}
+ L4.rx[r][c]^=1;renderLrc()});
+$('#lFix').onclick=()=>{const {br,bc}=lStatus(L4.rx);if(br.length===1&&bc.length===1){L4.rx[br[0]][bc[0]]^=1;renderLrc()}};
+$('#lR').onclick=()=>{lReset();renderLrc()};
+$('#lRand').onclick=()=>{L4.d=L4.d.map(()=>rbits(7));lReset();renderLrc()};
+$('#l1').onclick=()=>{lReset();L4.rx[rnd(5)][rnd(8)]^=1;renderLrc()};
+$('#l2').onclick=()=>{lReset();pick(2,40).forEach(k=>L4.rx[Math.floor(k/8)][k%8]^=1);renderLrc()};
+$('#lCh').onclick=()=>{L4.d=L4.d.map(()=>rbits(7));lReset();const r=rnd(5),c=rnd(8);L4.rx[r][c]^=1;L4.ch={r,c};renderLrc()};
+
+/* ---------- 5 HAMMING ---------- */
+const isPow=p=>(p&(p-1))===0;
+const H={tx:[],rx:[],ch:null};
+function hSetup(){
+ const d=toArr($('#hData').value);H.err=d.length?'':'Scrivi almeno un bit di dati.';
+ if(!H.err){const k=d.length;let r=0;while(2**r<k+r+1)r++;const n=k+r,cw=Array(n+2).fill(0);let di=0;
+  for(let p=1;p<=n;p++)if(!isPow(p))cw[p]=d[di++];
+  for(let p=1;p<=n;p<<=1){let s=0;for(let q=1;q<=n;q++)if(q!==p&&(q&p))s^=cw[q];cw[p]=s}
+  const sec=$('#hSec').checked;if(sec){let s=0;for(let q=1;q<=n;q++)s^=cw[q];cw[n+1]=s}
+  Object.assign(H,{k,r,n,sec,tx:cw,rx:[...cw],ch:null})}
+ renderHam();
+}
+const hPos=()=>Array.from({length:H.n+(H.sec?1:0)},(_,i)=>i+1);
+const hLab=q=>q>H.n?'P':q;
+const ctlOf=()=>{const c=[];for(let p=1;p<=H.n;p<<=1)c.push(p);return c};
+function hDiag(){
+ const {n,rx,sec}=H,ctl=ctlOf();let syn=0;
+ const checks=ctl.map(p=>{const cov=[];for(let q=1;q<=n;q++)if(q&p)cov.push(q);const c=cov.reduce((s,q)=>s+rx[q],0);if(c%2)syn+=p;return {p,cov,c}});
+ let g=0;if(sec)for(let q=1;q<=n+1;q++)g^=rx[q];
+ return {checks,syn,g,ctl};
+}
+function renderHam(){
+ if(H.err){$('#hInfo').innerHTML=`<span class="note err">${H.err}</span>`;['#hTx','#hTxNote','#hCh','#hRx','#hData2'].forEach(s=>$(s).innerHTML='');$('#hMsg').innerHTML='';$('#hFix').hidden=true;return}
+ const {k,r,n,tx,rx,sec}=H,pos=hPos(),ctl=ctlOf(),bin=q=>q.toString(2).padStart(r,'0'),ctlPos=q=>q>n||isPow(q);
+ $('#hInfo').innerHTML=`k = ${k} bit di dati → servono <b>r = ${r}</b> bit di controllo, perché 2${sup(r)} = ${2**r} ≥ k + r + 1 = ${k+r+1}. Si ottiene <b>Hamming (${n},${k})</b>${2**r===k+r+1?', un codice perfetto':''}${sec?' + 1 bit di parità globale P':''}.`;
+ let t=`<table class="tbl ham"><thead><tr><th>Posizione</th>${pos.map(q=>`<th class="${ctlPos(q)?'cc':''}">${hLab(q)}</th>`).join('')}<th></th></tr></thead><tbody>`;
+ t+=`<tr><th>In binario</th>${pos.map(q=>`<td class="bin">${q>n?'tutti':bin(q)}</td>`).join('')}<td></td></tr>`;
+ t+=`<tr><th>Codeword</th>${pos.map(q=>`<td>${sc(tx[q],ctlPos(q)?'chk':'')}</td>`).join('')}<td></td></tr>`;
+ ctl.forEach(p=>{let cnt=0;t+=`<tr class="cov"><th>c${p}</th>${pos.map(q=>{if(q<=n&&(q&p)){if(q!==p)cnt+=tx[q];return `<td class="${q===p?'me':'in'}">${tx[q]}</td>`}return '<td></td>'}).join('')}<td class="calc">${cnt} uno nei dati → c${p} = ${tx[p]}</td></tr>`});
+ if(sec){let cnt=0;for(let q=1;q<=n;q++)cnt+=tx[q];t+=`<tr class="cov"><th>P</th>${pos.map(q=>`<td class="${q>n?'me':'in'}">${tx[q]}</td>`).join('')}<td class="calc">${cnt} uno → P = ${tx[n+1]}</td></tr>`}
+ $('#hTx').innerHTML=t+'</tbody></table>';
+ $('#hTxNote').innerHTML=`Codeword trasmessa: <code>${pos.map(q=>tx[q]).join('')}</code>. In blu i bit di controllo; nelle righe c1, c2, c4… le celle colorate sono le posizioni coperte da quel controllo. Efficienza: ${k}/${pos.length} ≈ ${Math.round(100*k/pos.length)}%.`;
+ $('#hCh').innerHTML=pos.map(q=>`<div class="pc"><small>${hLab(q)}</small>${cell(rx[q],(ctlPos(q)?'chk ':'')+(!H.ch&&rx[q]!==tx[q]?'bad':''),`data-q="${q}" aria-label="posizione ${hLab(q)}"`)}</div>`).join('');
+ const el=$('#hMsg');
+ if(H.ch){$('#hRx').innerHTML='<p style="margin:0">Il ricevente ha la parola qui sopra. Calcola tu i controlli: per ogni c<sub>p</sub> conta gli 1 nelle posizioni che copre (incluso c<sub>p</sub> stesso). La somma degli indici dei controlli dispari è la posizione da cliccare.</p>';say(el,'v-warn','Sfida in corso: clicca nel canale il bit che secondo te è stato sporcato.');$('#hFix').hidden=true;$('#hData2').innerHTML='';return}
+ const {checks,syn,g}=hDiag(),f=diffs(rx,tx);
+ let rt=`<table class="tbl stack" style="width:100%"><thead><tr><th>Controllo</th><th>Posizioni coperte</th><th>Bit ricevuti</th><th>Uno</th><th>Esito</th></tr></thead><tbody>${checks.map(c=>`<tr class="${c.c%2?'no':''}"><td><b>c${c.p}</b></td><td class="mono">${c.cov.join(', ')}</td><td class="mono">${c.cov.map(q=>rx[q]).join(' ')}</td><td class="num">${c.c}</td><td>${c.c%2?'dispari ✗':'pari ✓'}</td></tr>`).join('')}</tbody></table>`;
+ const bad=checks.filter(c=>c.c%2).map(c=>c.p);
+ rt+=`<div class="syn"><span>Sindrome (c${[...ctl].reverse().join(' c')}):</span><b>${[...ctl].reverse().map(p=>syn&p?1:0).join('')}</b><span>= ${bad.length?bad.join(' + ')+' = ':''}<b style="font-size:22px">${syn}</b></span>${sec?`<span>Parità globale: <b style="font-size:20px;color:var(${g?'--err':'--ok'})">${g?'errata':'corretta'}</b></span>`:''}</div>`;
+ $('#hRx').innerHTML=rt;
+ let fix=0;
+ if(!sec){
+  if(syn===0)say(el,f?'v-warn':'v-ok',f?`Sindrome 0 ma ${f} bit sono sbagliati: con tanti errori il codice può non accorgersene.`:'Sindrome 0: tutti i controlli sono pari, parola accettata.');
+  else if(syn>n)say(el,'v-err',`La sindrome indica la posizione ${syn}, che non esiste: ci sono più errori. Rilevati, ma non correggibili.`);
+  else{fix=syn;say(el,'v-err',`I controlli ${bad.map(p=>'c'+p).join(' e ')} sono sbagliati → l’errore è in posizione <b>${syn}</b>. Basta invertire quel bit.${f>1?` Attenzione: hai sporcato ${f} bit. Hamming crede che sia un errore singolo e correggerà il bit ${syn}: il risultato sarà sbagliato. Prova l’Hamming esteso.`:''}`)}
+ }else{
+  if(syn===0&&!g)say(el,f?'v-warn':'v-ok',f?`Sindrome 0 e parità globale corretta, ma ${f} bit sono sbagliati: troppi errori, non rilevati.`:'Sindrome 0 e parità globale corretta: nessun errore.');
+  else if(syn===0&&g){fix=n+1;say(el,'v-err','Sindrome 0 ma parità globale errata: è sbagliato proprio il bit di parità globale P. Si corregge P.')}
+  else if(g){if(syn>n)say(el,'v-err',`Sindrome ${syn}: posizione inesistente, errori multipli. Non correggibili.`);else{fix=syn;say(el,'v-err',`Sindrome ${syn} e parità globale errata → <b>un solo errore</b>, in posizione ${syn}: si corregge.${f>1?` (In realtà i bit sporcati sono ${f}: con 3 o più errori anche SECDED sbaglia.)`:''}`)}}
+  else say(el,'v-err',`Sindrome ${syn} ≠ 0 ma parità globale corretta → <b>due errori</b>: rilevati ma non correggibili. Il ricevente chiede la ritrasmissione invece di correggere male.`);
+ }
+ H.fix=fix;$('#hFix').hidden=!fix;$('#hFix').textContent=fix?`Correggi il bit ${hLab(fix)}`:'Correggi';
+ const dat=[];for(let q=1;q<=n;q++)if(!isPow(q))dat.push(rx[q]);
+ const orig=[];for(let q=1;q<=n;q++)if(!isPow(q))orig.push(tx[q]);
+ $('#hData2').innerHTML=`Dati estratti dalle posizioni non di controllo: <code>${dat.join('')}</code>${dat.join('')===orig.join('')?' (uguali a quelli inviati)':' (diversi da quelli inviati)'}`;
+}
+$('#hData').addEventListener('input',hSetup);
+$('#hSec').addEventListener('change',hSetup);
+$('#hPre').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;$('#hData').value=b.dataset.h;hSetup()});
+$('#hCh').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const q=+b.dataset.q;
+ if(H.ch){if(q===H.ch){const right=H.ch;H.ch=null;renderHam();say($('#hMsg'),'v-ok',`Esatto! Il bit sporcato era in posizione ${hLab(right)}. Qui sopra vedi i controlli e la sindrome che lo indicano. Premi “Correggi” per ripararlo.`)}else say($('#hMsg'),'v-err',`No, il bit in posizione ${hLab(q)} è giusto. Ricontrolla le parità dei controlli e somma gli indici di quelli dispari.`);return}
+ H.rx[q]^=1;renderHam()});
+$('#hFix').onclick=()=>{if(H.fix){H.rx[H.fix]^=1;renderHam()}};
+$('#hR').onclick=()=>{if(H.err)return;H.rx=[...H.tx];H.ch=null;renderHam()};
+$('#h1').onclick=()=>{if(H.err)return;H.ch=null;H.rx=[...H.tx];H.rx[1+rnd(hPos().length)]^=1;renderHam()};
+$('#h2').onclick=()=>{if(H.err)return;H.ch=null;H.rx=[...H.tx];pick(2,hPos().length).forEach(i=>H.rx[i+1]^=1);renderHam()};
+$('#hCh2').onclick=()=>{const k=H.err?4:H.k;$('#hData').value=rbits(k).join('');hSetup();const q=1+rnd(hPos().length);H.rx[q]^=1;H.ch=q;renderHam()};
+
+/* tema chiaro / scuro */
+const root=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':mq.matches;
+const paintBtn=()=>{const d=isDark();$('#themeBtn').classList.toggle('dark',d);$('#themeTxt').textContent=d?'Tema chiaro':'Tema scuro';$('#themeBtn').setAttribute('aria-label',d?'Passa al tema chiaro':'Passa al tema scuro')};
+try{const t=localStorage.getItem('lab-tema');if(t==='dark'||t==='light')root.dataset.theme=t}catch(e){}
+$('#themeBtn').onclick=()=>{const t=isDark()?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('lab-tema',t)}catch(e){}paintBtn()};
+mq.addEventListener?.('change',paintBtn);
+paintBtn();
+
+/* stato iniziale: si apre già "in uso" */
+renderDist();renderSet();dqNew();
+pSetup();P.rx[2]^=1;renderPar();pqNew();
+cSetup();cqNew();
+lReset();L4.rx[2][2]^=1;renderLrc();
+hSetup();H.rx[5]^=1;renderHam();
+show();
+}
+</script>
+</body>
+</html>
