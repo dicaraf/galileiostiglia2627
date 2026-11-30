@@ -105,15 +105,25 @@ void stampaDistributore(int pezzi[], int prezzi[])
    Restituisce quanti pezzi sono stati aggiunti in tutto. */
 int rifornisci(int pezzi[])
 {
-    /* DA COMPLETARE */
-    return 0;
+    int totale_aggiunti = 0;
+    for(int i = 0; i < NUM_PRODOTTI; i++) {
+        int quanti_aggiunti = CAPIENZA - pezzi[i];
+        pezzi[i] = CAPIENZA;
+        totale_aggiunti += quanti_aggiunti;
+    }
+    return totale_aggiunti;
 }
 
 /* Mette in *esauriti quanti prodotti hanno 0 pezzi e in *totale
    la somma dei pezzi di tutti i prodotti. */
 void statoScorte(int pezzi[], int *esauriti, int *totale)
 {
-    /* DA COMPLETARE */
+    *esauriti = 0;
+    *totale = 0;
+    for(int i = 0; i < NUM_PRODOTTI; i++) {
+        if(pezzi[i] == 0) (*esauriti)++;
+        *totale += pezzi[i];
+    }
 }
 
 /* Acquisto del prodotto di indice "indice" pagando "soldi" centesimi.
@@ -121,14 +131,27 @@ void statoScorte(int pezzi[], int *esauriti, int *totale)
    Altrimenti toglie un pezzo, mette in *resto il resto e restituisce 1. */
 int compra(int pezzi[], int prezzi[], int indice, int soldi, int *resto)
 {
-    /* DA COMPLETARE */
-    return 0;
+    if(pezzi[indice] == 0) return 0;
+    if(prezzi[indice] > soldi) return -1;
+    pezzi[indice]--;
+    *resto = soldi - prezzi[indice];
+    return 1;
 }
 
 /* Restituisce l'indice del prodotto meno caro tra quelli con almeno
    un pezzo (a parita' di prezzo, il primo); -1 se sono tutti esauriti. */
 int piuEconomico(int pezzi[], int prezzi[])
 {
-    /* DA COMPLETARE */
-    return -1;
+    int min = prezzi[0];
+    int pos_min = 0;
+    int conta = 0;
+    for(int i = 0; i < NUM_PRODOTTI; i++){
+        if(prezzi[i] < min) {
+            min = prezzi[i];
+            pos_min = i;
+        }
+        if(pezzi[i] == 0) conta++;
+    }
+    if(conta == NUM_PRODOTTI) return -1;
+    else return pos_min;
 }
