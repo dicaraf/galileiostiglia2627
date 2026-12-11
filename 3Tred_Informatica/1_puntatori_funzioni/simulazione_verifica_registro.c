@@ -90,22 +90,38 @@ void stampaRegistro(int voti[], char giudizi[])
 /* Restituisce quanti studenti hanno un voto minore di 6. */
 int contaInsufficienti(int voti[])
 {
-    /* DA COMPLETARE */
-    return 0;
+    int conta = 0;
+    for(int i = 0; i < NUM_STUDENTI; i++) {
+        if(voti[i] < 6) conta++;
+    }
+    return conta;
 }
 
 /* Riempie l'array giudizi: per ogni studente mette INSUFFICIENTE, SUFFICIENTE,
    BUONO oppure OTTIMO in base al voto (vedi le costanti in alto). */
 void assegnaGiudizi(int voti[], char giudizi[])
 {
-    /* DA COMPLETARE */
+    for(int i=0; i<NUM_STUDENTI; i++){
+        if(voti[i] < 6) {
+            giudizi[i] = INSUFFICIENTE;
+        } else if(voti[i] == 6) giudizi[i] = SUFFICIENTE;
+        else if(voti[i] == 7 || voti[i] == 8) giudizi[i] = BUONO;
+        else giudizi[i] =   OTTIMO;
+    }
 }
 
 /* Mette in *media la media dei voti della classe e in *migliore l'indice
    dello studente con il voto piu' alto (a parita' di voto, il primo). */
 void mediaEMigliore(int voti[], float *media, int *migliore)
 {
-    /* DA COMPLETARE */
+    float somma = 0;
+    *migliore = 0;
+    for(int i = 0; i< NUM_STUDENTI; i++){
+        somma += voti[i];
+        if(voti[i] > voti[*migliore]) *migliore = i;
+    }
+    *media = somma/NUM_STUDENTI;
+
 }
 
 /* Recupero dello studente di indice "indice". Mette sempre in *vecchio il voto
@@ -114,6 +130,10 @@ void mediaEMigliore(int voti[], float *media, int *migliore)
    altrimenti lascia il voto com'e' e restituisce 0. */
 int recupero(int voti[], int indice, int nuovoVoto, int *vecchio)
 {
-    /* DA COMPLETARE */
+    *vecchio = voti[indice];
+    if(voti[indice] < 6 && nuovoVoto > voti[indice]) {
+        voti[indice] = nuovoVoto;
+        return 1;
+    }
     return 0;
 }

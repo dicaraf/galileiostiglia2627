@@ -13,7 +13,7 @@
    COLOUR white ground, cobalt title strip and selected field, pale cobalt zones, orange for highlights, red for errors
    TYPE Space Grotesk 600 for titles, bits and numbers + Inter for text
    LAYOUT laptop: title then header grid full width, detail + controls under it; sections text left, tool right; phone stacked */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ecf8);--mute:light-dark(#4a5268,#9aa3bd);--cob:light-dark(#1240e0,#5b7cff);--zone:light-dark(#eef2ff,#141a33);--line:light-dark(#c9d2ee,#2a3358);--or:#ff9f1c;--red:#e8251a;--ok:light-dark(#0b7a3e,#4fd18b);--card:light-dark(#ffffff,#10152a)}
+:root{color-scheme:light;--fill:light-dark(#1240e0,#3a58e0);--hero:light-dark(#1240e0,#17267a);--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ecf8);--mute:light-dark(#4a5268,#9aa3bd);--cob:light-dark(#1240e0,#5b7cff);--zone:light-dark(#eef2ff,#141a33);--line:light-dark(#c9d2ee,#2a3358);--or:#ff9f1c;--red:#e8251a;--ok:light-dark(#0b7a3e,#4fd18b);--card:light-dark(#ffffff,#10152a)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -28,7 +28,7 @@ code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
 code{background:var(--zone);padding:1px 5px;border-radius:4px;font-size:.92em;overflow-wrap:anywhere}
 .band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
-.hero{background:var(--cob);color:#fff}
+.hero{background:var(--hero);color:#fff}
 .hero p{color:#dfe6ff;font-size:17px}
 .hero .hdrbox p{color:var(--ink);font-size:16px}
 .hero .hdrbox p.lbl{color:var(--mute);font-size:14px}
@@ -37,9 +37,18 @@ code{background:var(--zone);padding:1px 5px;border-radius:4px;font-size:.92em;ov
 .hero .presets button{background:#fff;color:#0b2aa0;border-color:#fff}
 .hero .presets button.on{background:#ffd23f;border-color:#ffd23f;color:#0b0f1a}
 nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-nav.toc .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);max-width:1240px;margin:0 auto}
-nav.toc a{flex:none;color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;padding:8px 12px;border-radius:8px}
-nav.toc a:hover,nav.toc a:focus-visible{background:var(--zone);color:var(--cob)}
+nav.toc .tabbar{display:flex;align-items:flex-end;gap:12px;max-width:1240px;margin:0 auto;padding:6px max(5vw,16px) 0}
+nav.toc .scroll{position:relative;display:flex;gap:2px;flex:1}
+nav.toc [role=tab]{flex:none;min-height:46px;padding:0 14px;border:0;border-bottom:3px solid transparent;border-radius:8px 8px 0 0;background:transparent;color:var(--ink);font-weight:500;font-size:14px;white-space:nowrap}
+nav.toc [role=tab]:hover{background:var(--zone);color:var(--cob);filter:none}
+nav.toc [role=tab][aria-selected=true]{background:var(--zone);color:var(--cob);border-bottom-color:var(--cob);font-weight:600}
+nav.toc [role=tab]:focus-visible{outline-offset:-3px}
+.theme{flex:none;display:flex;align-self:center;border:1.5px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:4px}
+.theme button{min-height:38px;padding:0 10px;border:0;border-radius:0;background:transparent;color:var(--ink);font-size:14px;font-weight:500;display:flex;align-items:center;gap:6px}
+.theme button:hover{background:var(--zone);filter:none}
+.theme button[aria-pressed=true]{background:var(--fill);color:#fff}
+.theme svg{width:16px;height:16px;flex:none}
+[role=tabpanel][hidden]{display:none!important}
 .scroll{overflow-x:auto}
 .alt{background:var(--zone)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(20px,3.5vw,48px);align-items:start}
@@ -53,7 +62,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 td.wrapc{white-space:normal}
 tr.sel td{background:color-mix(in srgb,var(--cob) 14%,transparent)}
 button,select,input,textarea{font:inherit;font-size:16px}
-button{min-height:44px;padding:0 16px;border-radius:9px;border:1.5px solid var(--cob);background:var(--cob);color:#fff;font-weight:600;cursor:pointer}
+button{min-height:44px;padding:0 16px;border-radius:9px;border:1.5px solid var(--fill);background:var(--fill);color:#fff;font-weight:600;cursor:pointer}
 button.ghost{background:transparent;color:var(--cob)}
 button:hover{filter:brightness(1.08)}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--or);outline-offset:2px}
@@ -74,7 +83,7 @@ textarea{width:100%;min-height:96px;border:1.5px solid var(--line);border-radius
 .f .n{font:600 13px 'Space Grotesk',sans-serif;color:var(--mute);line-height:1.15}
 .f .v{font:700 clamp(13px,1.6vw,18px) 'Space Grotesk',sans-serif;line-height:1.2;overflow-wrap:anywhere}
 .f:hover{border-color:var(--cob)}
-.f.on{background:var(--cob);border-color:var(--cob)}
+.f.on{background:var(--fill);border-color:var(--fill)}
 .f.on .n,.f.on .v{color:#fff}
 .f.err{border-color:var(--red)}
 .f.err .v{color:var(--red)}
@@ -84,7 +93,7 @@ textarea{width:100%;min-height:96px;border:1.5px solid var(--line);border-radius
 .detail h3{margin-top:0;color:var(--cob)}
 .bits{display:flex;flex-wrap:wrap;gap:3px;margin:6px 0}
 .bits span{font:700 15px ui-monospace,Menlo,monospace;width:22px;height:28px;display:grid;place-items:center;border-radius:4px;background:var(--zone);border:1px solid var(--line)}
-.bits span.one{background:var(--cob);color:#fff;border-color:var(--cob)}
+.bits span.one{background:var(--fill);color:#fff;border-color:var(--fill)}
 .hex{font:15px/1.9 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 .hex span{padding:1px 3px;border-radius:3px}
 .hex span.hl{background:var(--or);color:#000;font-weight:700}
@@ -98,11 +107,11 @@ input[type=checkbox]{width:22px;height:22px}
 .svgbox svg{width:100%;height:auto;display:block}
 .svgbox text{font-family:'Space Grotesk',Inter,sans-serif}
 .frag{display:flex;gap:3px;margin:10px 0;height:56px}
-.frag div{background:var(--cob);color:#fff;border-radius:6px;display:flex;flex-direction:column;justify-content:center;align-items:center;font:600 13px 'Space Grotesk',sans-serif;overflow:hidden;white-space:nowrap}
+.frag div{background:var(--fill);color:#fff;border-radius:6px;display:flex;flex-direction:column;justify-content:center;align-items:center;font:600 13px 'Space Grotesk',sans-serif;overflow:hidden;white-space:nowrap}
 .frag div.h{background:var(--or);color:#000;flex:none}
 .tbits{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;max-width:520px}
 .tbits button{min-height:52px;font:700 20px 'Space Grotesk',sans-serif;padding:0;background:var(--zone);color:var(--ink);border-color:var(--line)}
-.tbits button.one{background:var(--cob);color:#fff;border-color:var(--cob)}
+.tbits button.one{background:var(--fill);color:#fff;border-color:var(--fill)}
 .tbits button.ecn{border-style:dashed}
 .big{font-family:'Space Grotesk',sans-serif;font-size:clamp(26px,3.6vw,38px);font-weight:700;color:var(--cob);font-variant-numeric:tabular-nums}
 .ex{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
@@ -118,9 +127,12 @@ input[type=checkbox]{width:22px;height:22px}
 .q.done .why{display:block}
 footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 @media(max-width:860px){.two,.detail,.hero .top{grid-template-columns:minmax(0,1fr)}.hero .presets{justify-content:flex-start}}
-@media(max-width:640px){.f{min-height:56px;padding:4px 1px}.f .n{font-size:11px}.ln{display:none}.sn{display:inline}.ruler.mid{visibility:hidden}.hdr{gap:2px}table{font-size:13px}th,td{padding:6px 5px}.ex{grid-template-columns:minmax(0,1fr) auto}.ex input{width:100%;grid-column:1/-1}}
+@media(max-width:640px){.theme button span{display:none}.f{min-height:56px;padding:4px 1px}.f .n{font-size:11px}.ln{display:none}.sn{display:inline}.ruler.mid{visibility:hidden}.hdr{gap:2px}table{font-size:13px}th,td{padding:6px 5px}.ex{grid-template-columns:minmax(0,1fr) auto}.ex input{width:100%;grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
+<script>
+(function(){var t='light';try{if(localStorage.getItem('ipv4-theme')==='dark')t='dark';}catch(e){}document.documentElement.dataset.theme=t;})();
+</script>
 </head>
 <body>
 
@@ -148,13 +160,14 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1p
   </div>
 </header>
 
-<nav class="toc" aria-label="Sezioni"><div class="scroll">
-  <a href="#costruisci">Costruisci un pacchetto</a><a href="#decodifica">Decodifica esadecimale</a><a href="#checksum">Checksum</a><a href="#ttl">TTL e traceroute</a><a href="#frammenti">Frammentazione</a><a href="#qos">DSCP ed ECN</a><a href="#protocolli">Protocol</a><a href="#icmp">ICMP</a><a href="#arp">ARP</a><a href="#quiz">Quiz finale</a>
+<nav class="toc" aria-label="Sezioni"><div class="tabbar">
+  <div class="scroll" id="tabs" role="tablist" aria-label="Sezioni della pagina"><button type="button" role="tab" id="tab-costruisci" aria-controls="costruisci" data-tab="costruisci" aria-selected="false" tabindex="-1">Costruisci un pacchetto</button><button type="button" role="tab" id="tab-decodifica" aria-controls="decodifica" data-tab="decodifica" aria-selected="false" tabindex="-1">Decodifica esadecimale</button><button type="button" role="tab" id="tab-checksum" aria-controls="checksum" data-tab="checksum" aria-selected="false" tabindex="-1">Checksum</button><button type="button" role="tab" id="tab-ttl" aria-controls="ttl" data-tab="ttl" aria-selected="false" tabindex="-1">TTL e traceroute</button><button type="button" role="tab" id="tab-frammenti" aria-controls="frammenti" data-tab="frammenti" aria-selected="false" tabindex="-1">Frammentazione</button><button type="button" role="tab" id="tab-qos" aria-controls="qos" data-tab="qos" aria-selected="false" tabindex="-1">DSCP ed ECN</button><button type="button" role="tab" id="tab-protocolli" aria-controls="protocolli" data-tab="protocolli" aria-selected="false" tabindex="-1">Protocol</button><button type="button" role="tab" id="tab-icmp" aria-controls="icmp" data-tab="icmp" aria-selected="false" tabindex="-1">ICMP</button><button type="button" role="tab" id="tab-arp" aria-controls="arp" data-tab="arp" aria-selected="false" tabindex="-1">ARP</button><button type="button" role="tab" id="tab-quiz" aria-controls="quiz" data-tab="quiz" aria-selected="false" tabindex="-1">Quiz finale</button></div>
+  <div class="theme" role="group" aria-label="Tema della pagina"><button type="button" data-theme-set="light" aria-pressed="true" title="Tema chiaro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Chiaro</span></button><button type="button" data-theme-set="dark" aria-pressed="false" title="Tema scuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span>Scuro</span></button></div>
 </div></nav>
 
 <main>
 <!-- BUILDER -->
-<section class="band" id="costruisci"><div class="wrap two">
+<section class="band" id="costruisci" role="tabpanel" aria-labelledby="tab-costruisci" hidden><div class="wrap two">
   <div>
     <h2>Costruisci un pacchetto e guarda cambiare l'header</h2>
     <p>Ogni modifica aggiorna subito il disegno in alto, i byte in esadecimale e il checksum. Prova per esempio a cambiare il protocollo da TCP a UDP: cambia un solo byte, ma il checksum va ricalcolato.</p>
@@ -180,7 +193,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1p
 </div></section>
 
 <!-- DECODER -->
-<section class="band alt" id="decodifica"><div class="wrap two">
+<section class="band" id="decodifica" role="tabpanel" aria-labelledby="tab-decodifica" hidden><div class="wrap two">
   <div>
     <h2>Decodifica un header scritto in esadecimale</h2>
     <p>Incolla i byte di un header, ad esempio copiati da Wireshark con "Copy as Hex Stream". Spazi, a capo e due punti vengono ignorati. La pagina divide i byte nei campi e controlla il checksum.</p>
@@ -201,7 +214,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1p
 </div></section>
 
 <!-- CHECKSUM -->
-<section class="band" id="checksum"><div class="wrap two">
+<section class="band" id="checksum" role="tabpanel" aria-labelledby="tab-checksum" hidden><div class="wrap two">
   <div>
     <h2>Il checksum: una somma che ogni router deve rifare</h2>
     <p>L'<b>Header Checksum</b> protegge solo l'header, non i dati. Si calcola così:</p>
@@ -223,7 +236,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1p
 </div></section>
 
 <!-- TTL -->
-<section class="band alt" id="ttl"><div class="wrap two">
+<section class="band" id="ttl" role="tabpanel" aria-labelledby="tab-ttl" hidden><div class="wrap two">
   <div>
     <h2>TTL: ogni router toglie 1, a zero il pacchetto muore</h2>
     <p>Il <b>Time To Live</b> evita che un pacchetto intrappolato in un routing loop giri per sempre. Ogni router lo decrementa. Il router che lo porta a <b>0</b> scarta il pacchetto e manda al mittente un messaggio <b>ICMP Time Exceeded</b> (tipo 11).</p>
@@ -242,7 +255,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1p
 </div></section>
 
 <!-- FRAGMENTATION -->
-<section class="band" id="frammenti"><div class="wrap two">
+<section class="band" id="frammenti" role="tabpanel" aria-labelledby="tab-frammenti" hidden><div class="wrap two">
   <div>
     <h2>Frammentazione: quando il pacchetto non passa dal link</h2>
     <p>Ogni link ha una <b>MTU</b> (Maximum Transmission Unit), cioè il pacchetto IP più grande che può trasportare: per Ethernet sono 1500 byte. Se un datagramma è più grande, il router lo divide in <b>frammenti</b>:</p>
@@ -272,7 +285,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1p
 </div></section>
 
 <!-- QOS -->
-<section class="band alt" id="qos"><div class="wrap two">
+<section class="band" id="qos" role="tabpanel" aria-labelledby="tab-qos" hidden><div class="wrap two">
   <div>
     <h2>DSCP ed ECN: il byte che decide la priorità</h2>
     <p>Il secondo byte dell'header si chiamava <b>Type of Service</b> (TOS). Oggi è diviso in due parti:</p>
@@ -294,7 +307,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1p
 </div></section>
 
 <!-- PROTOCOL -->
-<section class="band" id="protocolli"><div class="wrap two">
+<section class="band" id="protocolli" role="tabpanel" aria-labelledby="tab-protocolli" hidden><div class="wrap two">
   <div>
     <h2>Il campo Protocol dice a chi consegnare i dati</h2>
     <p>IP trasporta dati per molti protocolli diversi. Il campo <b>Protocol</b>, 8 bit, dice al destinatario a quale modulo passare il contenuto del pacchetto: è il <b>demultiplexing</b> verso il livello superiore. I numeri li assegna IANA.</p>
@@ -305,7 +318,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1p
 </div></section>
 
 <!-- ICMP -->
-<section class="band" id="icmp"><div class="wrap two">
+<section class="band" id="icmp" role="tabpanel" aria-labelledby="tab-icmp" hidden><div class="wrap two">
   <div>
     <h2>ICMP: il protocollo che riporta gli errori della rete</h2>
     <p>IP consegna i pacchetti "al meglio", senza garanzie. Quando qualcosa va storto (destinazione irraggiungibile, TTL esaurito, pacchetto troppo grande) un router o l'host di destinazione avvisa il mittente con un messaggio <b>ICMP</b>. ICMP viaggia dentro un pacchetto IP con <b>Protocol = 1</b> e serve anche per la diagnostica: <code>ping</code> e <code>traceroute</code> si basano su di lui.</p>
@@ -331,7 +344,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1p
 </div></section>
 
 <!-- ARP -->
-<section class="band alt" id="arp"><div class="wrap two">
+<section class="band" id="arp" role="tabpanel" aria-labelledby="tab-arp" hidden><div class="wrap two">
   <div>
     <h2>ARP: dall'indirizzo IP all'indirizzo MAC</h2>
     <p>Per spedire un pacchetto su Ethernet o Wi-Fi non basta l'indirizzo IP: il frame deve contenere il <b>MAC</b> della scheda di rete che lo deve ricevere. <b>ARP</b> (Address Resolution Protocol) trova questo MAC. Funziona solo <b>dentro la stessa LAN</b> e non viaggia dentro IP: è incapsulato direttamente in Ethernet, con EtherType 0x0806.</p>
@@ -361,7 +374,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1p
 </div></section>
 
 <!-- QUIZ -->
-<section class="band alt" id="quiz"><div class="wrap">
+<section class="band" id="quiz" role="tabpanel" aria-labelledby="tab-quiz" hidden><div class="wrap">
   <h2>Quiz finale: header IPv4, ICMP e ARP</h2>
   <div class="panel" id="quizBox"></div>
   <div class="row"><button id="quizCheck">Correggi il quiz</button><button class="ghost" id="quizReset">Ricomincia</button><span class="big" id="quizScore"></span></div>
@@ -552,7 +565,7 @@ function renderTTL(){
   let s=`<svg viewBox="0 0 ${W} 170" xmlns="${NS}">`;
   for(let i=0;i<n-1;i++)s+=`<line x1="${x(i)}" y1="${y}" x2="${x(i+1)}" y2="${y}" stroke="var(--line)" stroke-width="4"/>`;
   HOPS.forEach((h,i)=>{const end=i===0||i===n-1,dead=tt.dead&&i===tt.pos;
-    s+=end?`<rect x="${x(i)-22}" y="${y-17}" width="44" height="34" rx="6" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>`:`<circle cx="${x(i)}" cy="${y}" r="19" fill="${dead?'var(--red)':'var(--cob)'}" stroke="var(--ink)" stroke-width="2"/>`;
+    s+=end?`<rect x="${x(i)-22}" y="${y-17}" width="44" height="34" rx="6" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>`:`<circle cx="${x(i)}" cy="${y}" r="19" fill="${dead?'var(--red)':'var(--fill)'}" stroke="var(--ink)" stroke-width="2"/>`;
     s+=`<text x="${x(i)}" y="${y+44}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">${h[0]}</text>`;});
   const px=x(tt.pos);
   if(!tt.dead){s+=`<rect x="${px-26}" y="${y-58}" width="52" height="28" rx="5" fill="var(--or)" stroke="#000" stroke-width="1.5"/><text x="${px}" y="${y-39}" text-anchor="middle" font-size="14" font-weight="700" fill="#000">TTL ${tt.ttl}</text>`;}
@@ -631,7 +644,7 @@ function renderIcmp(){
   const s=SC[scI],X={PC:60,R1:230,R2:400,S:570},N={PC:'PC',R1:'R1',R2:scI===6?'R2 firewall':'R2',S:'Server'},H=80+s.m.length*56;
   const col={c:'var(--cob)',g:'var(--ok)',r:'var(--red)'};
   let g=`<svg viewBox="0 0 640 ${H}" xmlns="${NS}"><defs>${Object.entries(col).map(([k,v])=>`<marker id="m${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="${v}"/></marker>`).join('')}</defs>`;
-  for(const [k,x] of Object.entries(X))g+=`<line x1="${x}" y1="44" x2="${x}" y2="${H-8}" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 5"/><rect x="${x-46}" y="10" width="92" height="32" rx="6" fill="${k==='PC'||k==='S'?'var(--card)':'var(--cob)'}" stroke="var(--ink)" stroke-width="2"/><text x="${x}" y="31" text-anchor="middle" font-size="14" font-weight="700" fill="${k==='PC'||k==='S'?'var(--ink)':'#fff'}">${N[k]}</text>`;
+  for(const [k,x] of Object.entries(X))g+=`<line x1="${x}" y1="44" x2="${x}" y2="${H-8}" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 5"/><rect x="${x-46}" y="10" width="92" height="32" rx="6" fill="${k==='PC'||k==='S'?'var(--card)':'var(--fill)'}" stroke="var(--ink)" stroke-width="2"/><text x="${x}" y="31" text-anchor="middle" font-size="14" font-weight="700" fill="${k==='PC'||k==='S'?'var(--ink)':'#fff'}">${N[k]}</text>`;
   s.m.forEach((m,i)=>{const y=80+i*56;
     if(!m[1]){g+=`<rect x="${X[m[0]]-110}" y="${y-18}" width="220" height="30" rx="6" fill="var(--zone)" stroke="var(--or)" stroke-width="1.5"/><text x="${X[m[0]]}" y="${y+2}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">${m[2]}</text>`;return;}
     const x1=X[m[0]],x2=X[m[1]],d=x2>x1?1:-1;
@@ -676,7 +689,7 @@ function renderArp(){
   for(const [k,h] of Object.entries(HOSTS)){const on=st.hl.includes(k);g+=`<line x1="${h.x}" y1="${h.y}" x2="${SW.x}" y2="${SW.y}" stroke="${on?st.col:'var(--line)'}" stroke-width="${on?7:3}"/>`;}
   g+=`<rect x="${SW.x-50}" y="${SW.y-22}" width="100" height="44" rx="8" fill="var(--ink)"/><text x="${SW.x}" y="${SW.y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="var(--bg)">Switch</text>`;
   g+=`<text x="${HOSTS.R.x}" y="16" text-anchor="middle" font-size="13" fill="var(--mute)">↑ verso Internet</text>`;
-  for(const [k,h] of Object.entries(HOSTS)){const on=st.hl.includes(k);g+=`<rect x="${h.x-62}" y="${h.y-26}" width="124" height="52" rx="8" fill="${k==='A'?'var(--cob)':'var(--card)'}" stroke="${on?st.col:'var(--ink)'}" stroke-width="${on?4:2}"/><text x="${h.x}" y="${h.y-4}" text-anchor="middle" font-size="15" font-weight="700" fill="${k==='A'?'#fff':'var(--ink)'}">${h.n}</text><text x="${h.x}" y="${h.y+15}" text-anchor="middle" font-size="12" fill="${k==='A'?'#dfe6ff':'var(--mute)'}">${h.ip}</text>`;}
+  for(const [k,h] of Object.entries(HOSTS)){const on=st.hl.includes(k);g+=`<rect x="${h.x-62}" y="${h.y-26}" width="124" height="52" rx="8" fill="${k==='A'?'var(--fill)':'var(--card)'}" stroke="${on?st.col:'var(--ink)'}" stroke-width="${on?4:2}"/><text x="${h.x}" y="${h.y-4}" text-anchor="middle" font-size="15" font-weight="700" fill="${k==='A'?'#fff':'var(--ink)'}">${h.n}</text><text x="${h.x}" y="${h.y+15}" text-anchor="middle" font-size="12" fill="${k==='A'?'#dfe6ff':'var(--mute)'}">${h.ip}</text>`;}
   $('arpFig').innerHTML=g+'</svg>';
   const m=$('arpMsg');m.textContent=st.t;m.className='msg'+(st.fail?' bad':'');
   const A=HOSTS.A;let rows=null;
@@ -719,6 +732,42 @@ $('quizReset').addEventListener('click',renderQuiz);
 /* ---------- BOOT ---------- */
 renderPresets();renderHeader();$('hexIn').value=hexStr(cur());ttlInit();renderFrag();tos=46<<2;renderTos();renderIcmp();renderArp();renderQuiz();
 }
+</script>
+<script>
+(function(){
+const root=document.documentElement;
+function setTheme(t,save){
+  root.dataset.theme=t;
+  document.querySelectorAll('[data-theme-set]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeSet===t)));
+  if(save){try{localStorage.setItem('ipv4-theme',t);}catch(e){}}
+}
+setTheme(root.dataset.theme==='dark'?'dark':'light',false);
+document.querySelectorAll('[data-theme-set]').forEach(b=>b.addEventListener('click',()=>setTheme(b.dataset.themeSet,true)));
+
+const list=document.getElementById('tabs'),tabs=[...list.querySelectorAll('[role=tab]')];
+function show(id,opt){
+  opt=opt||{};
+  const t=tabs.find(x=>x.dataset.tab===id)||tabs[0];
+  tabs.forEach(x=>{const on=x===t;x.setAttribute('aria-selected',String(on));x.tabIndex=on?0:-1;document.getElementById(x.dataset.tab).hidden=!on;});
+  list.scrollLeft=t.offsetLeft-(list.clientWidth-t.offsetWidth)/2;
+  if(opt.focus)t.focus();
+  if(opt.scroll){const top=document.querySelector('header').offsetHeight;if(window.scrollY>top)window.scrollTo({top:top,behavior:'auto'});}
+  if(opt.save){try{history.replaceState(null,'','#'+t.dataset.tab);}catch(e){}}
+}
+tabs.forEach((t,i)=>{
+  t.addEventListener('click',()=>show(t.dataset.tab,{scroll:true,save:true}));
+  t.addEventListener('keydown',e=>{
+    let j=null;
+    if(e.key==='ArrowRight')j=(i+1)%tabs.length;
+    else if(e.key==='ArrowLeft')j=(i-1+tabs.length)%tabs.length;
+    else if(e.key==='Home')j=0;
+    else if(e.key==='End')j=tabs.length-1;
+    if(j!==null){e.preventDefault();show(tabs[j].dataset.tab,{focus:true,save:true});}
+  });
+});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+})();
 </script>
 </body>
 </html>

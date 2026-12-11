@@ -13,7 +13,7 @@
    COLOUR white ground, ink, the course blue #0b5ea8 band, tape-yellow data bits, blue check bits, red errors
    TYPE Space Grotesk for text + JetBrains Mono for bits
    LAYOUT blue band with tabs; each lab = stations column + rule/challenge aside; one column below 900px */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1117);--ink:light-dark(#111418,#e8edf3);--mute:light-dark(#57606a,#9aa5b1);--line:light-dark(#d6dbe1,#2b333d);--panel:light-dark(#f3f5f8,#151b23);--band:light-dark(#0b5ea8,#0a3a6b);--tape:light-dark(#fff0a3,#3b3512);--tapeInk:light-dark(#3d3200,#fff3b8);--chk:light-dark(#1d4ed8,#86a8ff);--chkBg:light-dark(#dfe8ff,#18264a);--err:light-dark(#d61f45,#ff6f8e);--errBg:light-dark(#ffe1e7,#4a1422);--ok:light-dark(#0a7a52,#4fdca0);--okBg:light-dark(#dcf5ea,#0f3326);--mono:"JetBrains Mono",ui-monospace,Consolas,monospace;--sans:"Space Grotesk",system-ui,"Segoe UI",sans-serif}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1117);--ink:light-dark(#111418,#e8edf3);--mute:light-dark(#57606a,#9aa5b1);--line:light-dark(#d6dbe1,#2b333d);--panel:light-dark(#f3f5f8,#151b23);--band:light-dark(#0b5ea8,#0a3a6b);--tape:light-dark(#fff0a3,#3b3512);--tapeInk:light-dark(#3d3200,#fff3b8);--chk:light-dark(#1d4ed8,#86a8ff);--chkBg:light-dark(#dfe8ff,#18264a);--err:light-dark(#d61f45,#ff6f8e);--errBg:light-dark(#ffe1e7,#4a1422);--ok:light-dark(#0a7a52,#4fdca0);--okBg:light-dark(#dcf5ea,#0f3326);--lens:light-dark(#ea580c,#fb923c);--mono:"JetBrains Mono",ui-monospace,Consolas,monospace;--sans:"Space Grotesk",system-ui,"Segoe UI",sans-serif}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -151,6 +151,28 @@ code{overflow-wrap:anywhere;background:var(--panel);padding:1px 6px;border-radiu
 .ham tr.cov td.me{background:var(--chk);color:var(--bg);border-radius:6px}
 .ham tr.cov:hover th,.ham tr.cov:hover td.calc{color:var(--chk)}
 .ham td.calc{font:500 14px var(--sans);text-align:left;padding-left:12px;white-space:nowrap;color:var(--mute)}
+.lensbar{background:var(--bg);border:2px solid var(--lens);border-radius:14px;padding:10px 14px;margin-bottom:12px;z-index:5}
+@media(min-width:600px) and (min-height:700px){.lensbar{position:sticky;top:8px}}
+.lenschips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lenslab{font-size:14px;color:var(--mute);margin-right:4px}
+.chip{min-height:38px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:700 15px var(--mono);cursor:pointer}
+.chip:hover{border-color:var(--lens)}
+.chip:focus-visible{outline:3px solid var(--chk);outline-offset:2px}
+.chip.on{background:var(--lens);border-color:var(--lens);color:var(--bg)}
+#hExp{margin:8px 0 0;font-size:15px}
+#lab-hamming [data-pos],#lab-hamming tr[data-ctl]{transition:opacity .15s}
+#lab-hamming th[data-ctl],#lab-hamming tr.cov th,#hRx tr[data-ctl]{cursor:pointer}
+.lens-on [data-pos]:not(.cv){opacity:.28}
+.lens-on tr.cov:not(.csel){opacity:.35}
+.lens-on #hRx tr[data-ctl]:not(.csel){opacity:.4}
+.lens-on td.cv,.lens-on th.cv{background:color-mix(in srgb,var(--lens) 16%,transparent);border-radius:6px}
+.lens-on th.cv{color:var(--lens)}
+.lens-on .cv .bit{outline:3px solid var(--lens);outline-offset:2px}
+.lens-on .cself .bit{outline-width:5px}
+.lens-on tr.csel th,.lens-on tr.csel td.calc{color:var(--lens);font-weight:700}
+.lens-on #hRx tr.csel td{background:color-mix(in srgb,var(--lens) 16%,transparent)}
+.wb{background:var(--lens);color:var(--bg);border-radius:3px;font-weight:700;padding:0 1px}
+@media(prefers-reduced-motion:reduce){#lab-hamming [data-pos],#lab-hamming tr[data-ctl]{transition:none}}
 .pc{display:grid;justify-items:center;gap:2px}
 .pc small{font:600 12px var(--mono);color:var(--mute)}
 .syn{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:12px}
@@ -360,6 +382,7 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 <button type="button" class="btn sm" data-h="0000101">7 bit: 0000101</button>
 <button type="button" class="btn sm" data-h="00101101">(12,8): 00101101</button>
 </div>
+<div class="lensbar" id="hLens"><div class="lenschips" id="hChips"></div><p id="hExp"></p></div>
 <div class="station"><h3>Mittente: costruzione della codeword</h3><p id="hInfo" style="margin:0 0 10px"></p><div class="scroll" id="hTx"></div><p class="note" id="hTxNote"></p></div>
 <div class="station"><h3><svg class="noise" viewBox="0 0 46 16" aria-hidden="true"><path d="M1 8l5-6 5 12 5-12 5 12 5-12 5 12 5-12 5 12 4-6"/></svg>Canale con rumore <small>clicca un bit per sporcarlo</small></h3>
 <div class="scroll"><div class="row" id="hCh" style="flex-wrap:nowrap;width:max-content"></div></div>
@@ -586,22 +609,23 @@ function hDiag(){
  let g=0;if(sec)for(let q=1;q<=n+1;q++)g^=rx[q];
  return {checks,syn,g,ctl};
 }
-function renderHam(){
+function renderHam(){renderHam0();hLens()}
+function renderHam0(){
  if(H.err){$('#hInfo').innerHTML=`<span class="note err">${H.err}</span>`;['#hTx','#hTxNote','#hCh','#hRx','#hData2'].forEach(s=>$(s).innerHTML='');$('#hMsg').innerHTML='';$('#hFix').hidden=true;return}
  const {k,r,n,tx,rx,sec}=H,pos=hPos(),ctl=ctlOf(),bin=q=>q.toString(2).padStart(r,'0'),ctlPos=q=>q>n||isPow(q);
  $('#hInfo').innerHTML=`k = ${k} bit di dati → servono <b>r = ${r}</b> bit di controllo, perché 2${sup(r)} = ${2**r} ≥ k + r + 1 = ${k+r+1}. Si ottiene <b>Hamming (${n},${k})</b>${2**r===k+r+1?', un codice perfetto':''}${sec?' + 1 bit di parità globale P':''}.`;
- let t=`<table class="tbl ham"><thead><tr><th>Posizione</th>${pos.map(q=>`<th class="${ctlPos(q)?'cc':''}">${hLab(q)}</th>`).join('')}<th></th></tr></thead><tbody>`;
- t+=`<tr><th>In binario</th>${pos.map(q=>`<td class="bin">${q>n?'tutti':bin(q)}</td>`).join('')}<td></td></tr>`;
- t+=`<tr><th>Codeword</th>${pos.map(q=>`<td>${sc(tx[q],ctlPos(q)?'chk':'')}</td>`).join('')}<td></td></tr>`;
- ctl.forEach(p=>{let cnt=0;t+=`<tr class="cov"><th>c${p}</th>${pos.map(q=>{if(q<=n&&(q&p)){if(q!==p)cnt+=tx[q];return `<td class="${q===p?'me':'in'}">${tx[q]}</td>`}return '<td></td>'}).join('')}<td class="calc">${cnt} uno nei dati → c${p} = ${tx[p]}</td></tr>`});
+ let t=`<table class="tbl ham"><thead><tr><th>Posizione</th>${pos.map(q=>`<th class="${ctlPos(q)?'cc':''}" data-pos="${q}" ${isPow(q)&&q<=n?`data-ctl="${q}" tabindex="0"`:''}>${hLab(q)}</th>`).join('')}<th></th></tr></thead><tbody>`;
+ t+=`<tr><th>In binario</th>${pos.map(q=>`<td class="bin" data-pos="${q}">${q>n?'tutti':bin(q).split('').map((ch,i)=>`<span data-w="${2**(r-1-i)}">${ch}</span>`).join('')}</td>`).join('')}<td></td></tr>`;
+ t+=`<tr><th>Codeword</th>${pos.map(q=>`<td data-pos="${q}" ${isPow(q)&&q<=n?`data-ctl="${q}"`:''}>${sc(tx[q],ctlPos(q)?'chk':'')}</td>`).join('')}<td></td></tr>`;
+ ctl.forEach(p=>{let cnt=0;t+=`<tr class="cov" data-ctl="${p}"><th tabindex="0">c${p}</th>${pos.map(q=>{if(q<=n&&(q&p)){if(q!==p)cnt+=tx[q];return `<td class="${q===p?'me':'in'}" data-pos="${q}">${tx[q]}</td>`}return `<td data-pos="${q}"></td>`}).join('')}<td class="calc">${cnt} uno nei dati → c${p} = ${tx[p]}</td></tr>`});
  if(sec){let cnt=0;for(let q=1;q<=n;q++)cnt+=tx[q];t+=`<tr class="cov"><th>P</th>${pos.map(q=>`<td class="${q>n?'me':'in'}">${tx[q]}</td>`).join('')}<td class="calc">${cnt} uno → P = ${tx[n+1]}</td></tr>`}
  $('#hTx').innerHTML=t+'</tbody></table>';
- $('#hTxNote').innerHTML=`Codeword trasmessa: <code>${pos.map(q=>tx[q]).join('')}</code>. In blu i bit di controllo; nelle righe c1, c2, c4… le celle colorate sono le posizioni coperte da quel controllo. Efficienza: ${k}/${pos.length} ≈ ${Math.round(100*k/pos.length)}%.`;
- $('#hCh').innerHTML=pos.map(q=>`<div class="pc"><small>${hLab(q)}</small>${cell(rx[q],(ctlPos(q)?'chk ':'')+(!H.ch&&rx[q]!==tx[q]?'bad':''),`data-q="${q}" aria-label="posizione ${hLab(q)}"`)}</div>`).join('');
+ $('#hTxNote').innerHTML=`Codeword trasmessa: <code>${pos.map(q=>tx[q]).join('')}</code>. In blu i bit di controllo. Passa col mouse su un controllo (o sceglilo nella barra sopra) per vedere quali bit guarda. Efficienza: ${k}/${pos.length} ≈ ${Math.round(100*k/pos.length)}%.`;
+ $('#hCh').innerHTML=pos.map(q=>`<div class="pc" data-pos="${q}" ${isPow(q)&&q<=n?`data-ctl="${q}"`:''}><small>${hLab(q)}</small>${cell(rx[q],(ctlPos(q)?'chk ':'')+(!H.ch&&rx[q]!==tx[q]?'bad':''),`data-q="${q}" aria-label="posizione ${hLab(q)}"`)}</div>`).join('');
  const el=$('#hMsg');
  if(H.ch){$('#hRx').innerHTML='<p style="margin:0">Il ricevente ha la parola qui sopra. Calcola tu i controlli: per ogni c<sub>p</sub> conta gli 1 nelle posizioni che copre (incluso c<sub>p</sub> stesso). La somma degli indici dei controlli dispari è la posizione da cliccare.</p>';say(el,'v-warn','Sfida in corso: clicca nel canale il bit che secondo te è stato sporcato.');$('#hFix').hidden=true;$('#hData2').innerHTML='';return}
  const {checks,syn,g}=hDiag(),f=diffs(rx,tx);
- let rt=`<table class="tbl stack" style="width:100%"><thead><tr><th>Controllo</th><th>Posizioni coperte</th><th>Bit ricevuti</th><th>Uno</th><th>Esito</th></tr></thead><tbody>${checks.map(c=>`<tr class="${c.c%2?'no':''}"><td><b>c${c.p}</b></td><td class="mono">${c.cov.join(', ')}</td><td class="mono">${c.cov.map(q=>rx[q]).join(' ')}</td><td class="num">${c.c}</td><td>${c.c%2?'dispari ✗':'pari ✓'}</td></tr>`).join('')}</tbody></table>`;
+ let rt=`<table class="tbl stack" style="width:100%"><thead><tr><th>Controllo</th><th>Posizioni coperte</th><th>Bit ricevuti</th><th>Uno</th><th>Esito</th></tr></thead><tbody>${checks.map(c=>`<tr class="${c.c%2?'no':''}" data-ctl="${c.p}"><td><b>c${c.p}</b></td><td class="mono">${c.cov.join(', ')}</td><td class="mono">${c.cov.map(q=>rx[q]).join(' ')}</td><td class="num">${c.c}</td><td>${c.c%2?'dispari ✗':'pari ✓'}</td></tr>`).join('')}</tbody></table>`;
  const bad=checks.filter(c=>c.c%2).map(c=>c.p);
  rt+=`<div class="syn"><span>Sindrome (c${[...ctl].reverse().join(' c')}):</span><b>${[...ctl].reverse().map(p=>syn&p?1:0).join('')}</b><span>= ${bad.length?bad.join(' + ')+' = ':''}<b style="font-size:22px">${syn}</b></span>${sec?`<span>Parità globale: <b style="font-size:20px;color:var(${g?'--err':'--ok'})">${g?'errata':'corretta'}</b></span>`:''}</div>`;
  $('#hRx').innerHTML=rt;
@@ -632,6 +656,38 @@ $('#hR').onclick=()=>{if(H.err)return;H.rx=[...H.tx];H.ch=null;renderHam()};
 $('#h1').onclick=()=>{if(H.err)return;H.ch=null;H.rx=[...H.tx];H.rx[1+rnd(hPos().length)]^=1;renderHam()};
 $('#h2').onclick=()=>{if(H.err)return;H.ch=null;H.rx=[...H.tx];pick(2,hPos().length).forEach(i=>H.rx[i+1]^=1);renderHam()};
 $('#hCh2').onclick=()=>{const k=H.err?4:H.k;$('#hData').value=rbits(k).join('');hSetup();const q=1+rnd(hPos().length);H.rx[q]^=1;H.ch=q;renderHam()};
+
+/* lente sui controlli di Hamming */
+H.pin=1;H.hov=null;
+function hLens(){
+ const hs=$('#lab-hamming');
+ if(H.err){$('#hChips').innerHTML='';$('#hExp').textContent='';hs.classList.remove('lens-on');return}
+ const ctl=ctlOf();if(H.pin&&!ctl.includes(H.pin))H.pin=null;
+ const p=H.hov||H.pin;
+ $('#hChips').innerHTML='<span class="lenslab">Evidenzia il controllo:</span>'+ctl.map(c=>`<button type="button" class="chip ${H.pin===c?'on':''}" data-pin="${c}" aria-pressed="${H.pin===c}">c${c}</button>`).join('')+`<button type="button" class="chip ${H.pin?'':'on'}" data-pin="0" aria-pressed="${!H.pin}">nessuno</button>`;
+ hs.classList.toggle('lens-on',!!p);
+ hs.querySelectorAll('[data-pos]').forEach(el=>{const q=+el.dataset.pos;el.classList.toggle('cv',!!p&&q<=H.n&&(q&p)>0);el.classList.toggle('cself',q===p)});
+ hs.querySelectorAll('tr[data-ctl]').forEach(el=>el.classList.toggle('csel',+el.dataset.ctl===p));
+ hs.querySelectorAll('[data-w]').forEach(el=>el.classList.toggle('wb',!!p&&+el.dataset.w===p));
+ if(!p){$('#hExp').innerHTML='Passa col mouse su un bit di controllo (in blu) oppure scegline uno qui sopra: vedrai esattamente quali bit guarda.';return}
+ const cov=[];for(let q=1;q<=H.n;q++)if(q&p)cov.push(q);
+ const dat=cov.filter(q=>q!==p),dv=dat.map(q=>H.tx[q]),u=ones(dv);
+ const mask=Array.from({length:H.r},(_,i)=>2**(H.r-1-i)===p?'1':'·').join('');
+ let h=`<b class="chkT">c${p}</b> guarda le posizioni che in binario hanno <b>1</b> nella colonna di peso ${p} (<span class="mono">${mask}</span>): <b class="mono">${cov.join(', ')}</b>.<br><b>Mittente:</b> dati nelle posizioni ${dat.join(', ')} = <span class="mono">${dv.join(' ')}</span> → ${u} uno → c${p} = <b>${H.tx[p]}</b>, così il totale è pari.`;
+ if(!H.ch){const rv=cov.map(q=>H.rx[q]),c=ones(rv);h+=`<br><b>Ricevente:</b> conta tutte le ${cov.length} posizioni, c${p} incluso: <span class="mono">${rv.join(' ')}</span> → ${c} uno → ${c%2?'<b style="color:var(--err)">dispari ✗</b>':'<b style="color:var(--ok)">pari ✓</b>'}`}
+ else h+='<br><b>Ricevente:</b> tocca a te contare gli 1 nelle posizioni evidenziate del canale.';
+ $('#hExp').innerHTML=h;
+}
+{
+ const hs=$('#lab-hamming');
+ const ctlAt=t=>{const e=t&&t.closest&&t.closest('[data-ctl]');return e&&hs.contains(e)?+e.dataset.ctl:null};
+ const hov=t=>{const c=ctlAt(t);if(c!==H.hov){H.hov=c;hLens()}};
+ hs.addEventListener('mouseover',e=>hov(e.target));
+ hs.addEventListener('mouseleave',()=>{H.hov=null;hLens()});
+ hs.addEventListener('focusin',e=>hov(e.target));
+ hs.addEventListener('click',e=>{const b=e.target.closest('[data-pin]');if(b){H.pin=+b.dataset.pin||null;hLens();return}
+  const t=e.target.closest('th[data-ctl], tr.cov th, #hRx tr[data-ctl]');if(t){const c=ctlAt(t);H.pin=H.pin===c?null:c;hLens()}});
+}
 
 /* tema chiaro / scuro */
 const root=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');
