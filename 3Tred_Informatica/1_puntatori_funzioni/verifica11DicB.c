@@ -107,8 +107,7 @@ void stampaSala(char sala[])
    Restituisce 1 se il posto era occupato, 0 se era gia' libero. */
 int annullaPosto(char sala[], int posto)
 {
-    if (sala[posto] == LIBERO)
-        return 0;
+    if(sala[posto] == LIBERO) return 0;
     sala[posto] = LIBERO;
     return 1;
 }
@@ -119,10 +118,9 @@ void primoUltimoLibero(char sala[], int *primo, int *ultimo)
 {
     *primo = -1;
     *ultimo = -1;
-    for (int i = 0; i < NUM_POSTI; i++) {
-        if (sala[i] == LIBERO) {
-            if (*primo == -1)
-                *primo = i;
+    for(int i = 0; i < NUM_POSTI; i++){
+        if(sala[i] == LIBERO){
+            if(*primo == -1) *primo = i;
             *ultimo = i;
         }
     }
@@ -132,15 +130,13 @@ void primoUltimoLibero(char sala[], int *primo, int *ultimo)
    posti liberi vicini. Restituisce l'indice del suo posto piu' a sinistra, o -1. */
 int cercaUltimoGruppo(char sala[], int n)
 {
-    int contatore = 0;
-
-    for (int i = NUM_POSTI - 1; i >= 0; i--) {
-        if (sala[i] == LIBERO) {
-            contatore++;
-            if (contatore == n)
-                return i;
-        } else {
-            contatore = 0;
+    int conta = 0;
+    for(int i = NUM_POSTI-1; i>=0; i--) {
+        if(sala[i] == LIBERO){
+            conta++;
+            if(conta == n) return i;
+        }else {
+            conta = 0;
         }
     }
     return -1;
@@ -151,9 +147,9 @@ int cercaUltimoGruppo(char sala[], int n)
 int prenotaInFondo(char sala[], int n, int *primo)
 {
     *primo = cercaUltimoGruppo(sala, n);
-    if (*primo == -1)
-        return 0;
-    for (int i = 0; i < n; i++)
-        sala[*primo + i] = OCCUPATO;
+    if(*primo == -1) return 0;
+    for(int i = *primo; i<*primo+n; i++) {
+        sala[i] = OCCUPATO;
+    }
     return 1;
 }
